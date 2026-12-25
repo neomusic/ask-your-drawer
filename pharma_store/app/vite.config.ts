@@ -31,6 +31,9 @@ export default defineConfig({
 
   server: {
     port: 5173,
+    // Senza questo, Vite si lega solo a localhost: dentro un container
+    // (docker-compose) la porta pubblicata non raggiungerebbe il processo.
+    host: true,
     proxy: {
       // Il server Fastify gira a parte durante lo sviluppo (npm run dev:server).
       '/api': 'http://127.0.0.1:8099',

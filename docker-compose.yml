@@ -1,0 +1,42 @@
+# Ambiente di sviluppo locale per l'add-on Pharma Store.
+# Non è l'immagine di produzione (quella è pharma_store/Dockerfile, con base
+# Home Assistant): qui gira `npm run dev` dentro un container Linux, per
+# evitare di dipendere dalla toolchain nativa dell'host (node-gyp per
+# better-sqlite3 richiede Python 3 + un compilatore C++).
+#
+# Uso:
+#   docker compose up --build       # prima volta / dopo modifiche a package.json
+#   docker compose up               # avvii successivi
+#
+# Se cambi le dipendenze e i vecchi moduli sembrano "non aggiornati", ricrea
+# anche il volume anonimo di node_modules:
+#   docker compose up --build -V
+services:
+  app:
+    build:
+      context: ./pharma_store/app
+      dockerfile: Dockerfile.dev
+    # Evita che `concurrently` (PID 1) ignori i segnali di stop: senza init,
+    # `docker compose stop` aspetta l'intero timeout prima di uccidere il container.
+    init: true
+    ports:
+      - '5173:5173' # Vite (frontend)
+      - '8099:8099' # Fastify (API, proxata da Vite su /api)
+    volumes:
+      - ./pharma_store/app:/app
+      # Volume anonimo: isola i node_modules installati nel container (Linux)
+      # da quelli eventualmente presenti sull'host, con binding nativi
+      # incompatibili. Deve restare anonimo, non named: un volume named viene
+      # popolato dall'immagine solo alla prima creazione, quindi dopo un
+      # `--build` per una dipendenza cambiata conterrebbe ancora moduli vecchi.
+      - /app/node_modules
+    environment:
+      HOST: '0.0.0.0'
+      PORT: '8099'
+      # Il database di sviluppo finisce in pharma_store/app/.data (bind-montato
+      # sopra insieme al resto della cartella app), ignorato da git.
+      DATA_DIR: /app/.data
+      INGRESS_ONLY: 'false'
+      LOG_LEVEL: debug
+      EXPIRY_WARNING_DAYS: '60'
+      LOW_STOCK_THRESHOLD: '10'

@@ -1,0 +1,15 @@
+# Immagine per lo sviluppo locale (non per la build di produzione: quella è
+# pharma_store/Dockerfile, con base Home Assistant). Qui basta un Node Alpine
+# con la toolchain per compilare il binding nativo di better-sqlite3.
+FROM node:24-alpine
+
+RUN apk add --no-cache python3 make g++
+
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+EXPOSE 5173 8099
+
+CMD ["npm", "run", "dev"]

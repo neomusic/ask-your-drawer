@@ -125,6 +125,28 @@ Fastify, e il database di sviluppo finisce in `pharma_store/app/.data/`
 (ignorato da git). Fuori da Home Assistant l'ingress guard è disattivato e
 `X-Ingress-Path` non c'è, quindi il `<base href>` vale `/`.
 
+### Con Docker Compose
+
+Alternativa a Node/npm sull'host: utile soprattutto se la toolchain nativa
+locale (Python/compilatore C++ per `node-gyp`) non è affidabile, perché
+`better-sqlite3` viene compilato dentro un container Linux invece che sull'host.
+
+```bash
+docker compose up --build
+```
+
+Apre Vite su `http://localhost:5173` e Fastify su `http://localhost:8099`.
+`pharma_store/app` è montato nel container, quindi le modifiche ai sorgenti
+fanno ripartire Vite/`tsx watch` come in locale; il database resta in
+`pharma_store/app/.data/` sull'host.
+
+Se cambi `package.json` e i moduli non sembrano aggiornati dopo un `--build`,
+ricrea anche il volume anonimo dei `node_modules` del container:
+
+```bash
+docker compose up --build -V
+```
+
 Altri comandi:
 
 | Comando             | Cosa fa                                                   |

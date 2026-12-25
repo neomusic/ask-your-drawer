@@ -44,4 +44,4 @@ done
 
 echo
 echo "Fatto. Owner impostato a '${OWNER}'."
-echo "Verifica con: grep -rn 'ghcr.io' pharma_store/config.yaml"
+echo "Verifica con: grep -rn 'ghcr.io' ask_your_drawer/config.yaml"

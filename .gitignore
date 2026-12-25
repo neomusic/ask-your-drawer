@@ -4,7 +4,7 @@ dist/
 .docker-data/
 
 # Output di `npm run db:diff` (drizzle-kit): materiale di lavoro, non build.
-pharma_store/app/drizzle/
+ask_your_drawer/app/drizzle/
 
 *.db
 *.db-wal

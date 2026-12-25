@@ -159,7 +159,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 try {
   await app.listen({ host: config.host, port: config.port });
   log.info(
-    `Pharma Store ${config.version} in ascolto su ${config.host}:${config.port} ` +
+    `Ask Your Drawer ${config.version} in ascolto su ${config.host}:${config.port} ` +
       `(log=${level}, ingressOnly=${String(config.ingressOnly)})`,
   );
 } catch (error) {

@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [master]
 
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: pharma_store/app
+        working-directory: ask_your_drawer/app
     steps:
       - uses: actions/checkout@v6
 
@@ -64,7 +64,7 @@ jobs:
               if "YOUR_GITHUB_USERNAME" in str(repository.get("url", "")):
                   errors.append("repository.yaml: il placeholder YOUR_GITHUB_USERNAME non è stato sostituito")
 
-          config = load("pharma_store/config.yaml")
+          config = load("ask_your_drawer/config.yaml")
           if isinstance(config, dict):
               for key in ("name", "version", "slug", "description", "arch"):
                   if not config.get(key):
@@ -85,7 +85,7 @@ jobs:
                   if key not in options and not str(key).endswith("?"):
                       errors.append(f"config.yaml: lo schema '{key}' non ha un default in 'options'")
 
-          for path in sorted(pathlib.Path("pharma_store/translations").glob("*.yaml")):
+          for path in sorted(pathlib.Path("ask_your_drawer/translations").glob("*.yaml")):
               translation = load(path)
               if not isinstance(translation, dict):
                   continue

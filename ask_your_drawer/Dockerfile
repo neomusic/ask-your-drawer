@@ -52,11 +52,11 @@ RUN chmod a+x /run.sh
 ENV NODE_ENV=production
 
 ARG BUILD_VERSION=dev
-ARG BUILD_DESCRIPTION="Pharma Store Home Assistant add-on"
+ARG BUILD_DESCRIPTION="Ask Your Drawer Home Assistant add-on"
 LABEL \
   io.hass.type="addon" \
   io.hass.version="${BUILD_VERSION}" \
-  org.opencontainers.image.title="Pharma Store" \
+  org.opencontainers.image.title="Ask Your Drawer" \
   org.opencontainers.image.description="${BUILD_DESCRIPTION}" \
   org.opencontainers.image.licenses="MIT"
 

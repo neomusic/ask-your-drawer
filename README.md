@@ -1,4 +1,4 @@
-# Pharma Store — repository di add-on per Home Assistant
+# Ask Your Drawer — repository di add-on per Home Assistant
 
 Base di partenza per un add-on Home Assistant con **interfaccia React**, **API
 Fastify** e **database SQLite persistente**, già predisposto perché altre
@@ -22,16 +22,16 @@ serve il tuo utente/organizzazione GitHub. Sostituiscilo ovunque:
 
 > Il nome utente deve essere **tutto minuscolo** nelle URL delle immagini: GHCR
 > non accetta maiuscole. Se il tuo utente ha maiuscole, usa la versione
-> minuscola nello script e verifica `pharma_store/config.yaml`.
+> minuscola nello script e verifica `ask_your_drawer/config.yaml`.
 
 Poi crea il repository su GitHub e fai il primo push:
 
 ```bash
 git init
 git add .
-git commit -m "Base add-on Pharma Store"
+git commit -m "Base add-on Ask Your Drawer"
 git branch -M main
-git remote add origin git@github.com:<tuo-utente-github>/pharma-store.git
+git remote add origin git@github.com:<tuo-utente-github>/ask-your-drawer.git
 git push -u origin main
 ```
 
@@ -42,8 +42,8 @@ immagini su GHCR.
 
 Al primo push le immagini su GHCR nascono **private**, e il Supervisor di chi
 installa l'add-on non riuscirà a scaricarle. Dopo la prima build andata a buon
-fine, per ciascun package `amd64-pharma-store`, `aarch64-pharma-store` e
-`pharma-store`:
+fine, per ciascun package `amd64-ask-your-drawer`, `aarch64-ask-your-drawer` e
+`ask-your-drawer`:
 
 GitHub → il tuo profilo → **Packages** → package → **Package settings** →
 **Change visibility** → **Public**.
@@ -56,8 +56,8 @@ GitHub → il tuo profilo → **Packages** → package → **Package settings** 
 
 1. Home Assistant → **Impostazioni → Add-on → Add-on Store**
 2. Menu ⋮ in alto a destra → **Repositories**
-3. Incollano `https://github.com/<tuo-utente-github>/pharma-store` → **Add**
-4. Il nuovo repository compare nello store: **Pharma Store → Installa → Avvia**
+3. Incollano `https://github.com/<tuo-utente-github>/ask-your-drawer` → **Add**
+4. Il nuovo repository compare nello store: **Ask Your Drawer → Installa → Avvia**
 5. L'interfaccia si apre dalla barra laterale (ingress): nessuna porta da
    aprire, nessun login aggiuntivo.
 
@@ -74,7 +74,7 @@ Perché funzioni, il repository GitHub deve essere **pubblico**.
 ├── .github/workflows/
 │   ├── build.yml                 # build multi-arch e push su GHCR
 │   └── ci.yml                    # typecheck, build e validazione metadati
-└── pharma_store/                 # ← l'add-on (una cartella per add-on)
+└── ask_your_drawer/               # ← l'add-on (una cartella per add-on)
     ├── config.yaml               # metadati, ingress, opzioni, schema
     ├── Dockerfile                # build multi-stage (web + server)
     ├── run.sh                    # entrypoint bashio: opzioni → env → node
@@ -101,7 +101,7 @@ Perché funzioni, il repository GitHub deve essere **pubblico**.
 ```
 
 Per aggiungere un secondo add-on, basta creare un'altra cartella allo stesso
-livello di `pharma_store/` con il suo `config.yaml` e `Dockerfile`.
+livello di `ask_your_drawer/` con il suo `config.yaml` e `Dockerfile`.
 
 ---
 
@@ -110,7 +110,7 @@ livello di `pharma_store/` con il suo `config.yaml` e `Dockerfile`.
 Serve Node ≥ 22.12 (il container usa la 24 LTS di Alpine).
 
 ```bash
-cd pharma_store/app
+cd ask_your_drawer/app
 npm ci
 npm run dev        # Vite su :5173 + Fastify su :8099
 ```
@@ -121,7 +121,7 @@ npm run dev        # Vite su :5173 + Fastify su :8099
 > `npm_config_python=/usr/bin/python3 npm ci`.
 
 `npm run dev` avvia entrambi i processi: Vite fa da proxy di `/api` verso
-Fastify, e il database di sviluppo finisce in `pharma_store/app/.data/`
+Fastify, e il database di sviluppo finisce in `ask_your_drawer/app/.data/`
 (ignorato da git). Fuori da Home Assistant l'ingress guard è disattivato e
 `X-Ingress-Path` non c'è, quindi il `<base href>` vale `/`.
 
@@ -136,9 +136,9 @@ docker compose up --build
 ```
 
 Apre Vite su `http://localhost:5173` e Fastify su `http://localhost:8099`.
-`pharma_store/app` è montato nel container, quindi le modifiche ai sorgenti
+`ask_your_drawer/app` è montato nel container, quindi le modifiche ai sorgenti
 fanno ripartire Vite/`tsx watch` come in locale; il database resta in
-`pharma_store/app/.data/` sull'host.
+`ask_your_drawer/app/.data/` sull'host.
 
 Se cambi `package.json` e i moduli non sembrano aggiornati dopo un `--build`,
 ricrea anche il volume anonimo dei `node_modules` del container:
@@ -160,11 +160,11 @@ Altri comandi:
 ### Provare l'immagine reale
 
 ```bash
-docker build -t pharma-store:dev pharma_store
+docker build -t ask-your-drawer:dev ask_your_drawer
 
 docker run --rm -p 8099:8099 -v "$PWD/.docker-data:/data" \
   -e DATA_DIR=/data -e PORT=8099 -e INGRESS_ONLY=false \
-  --entrypoint node pharma-store:dev dist/server/index.js
+  --entrypoint node ask-your-drawer:dev dist/server/index.js
 ```
 
 Poi `http://localhost:8099`. Serve `--entrypoint node` perché il CMD normale è
@@ -183,8 +183,8 @@ curl -s -H 'X-Ingress-Path: /api/hassio_ingress/tok' http://localhost:8099/ | gr
 
 ## 5. Rilasciare una nuova versione
 
-1. Aggiorna `version` in `pharma_store/config.yaml`
-2. Aggiungi una voce in `pharma_store/CHANGELOG.md`
+1. Aggiorna `version` in `ask_your_drawer/config.yaml`
+2. Aggiungi una voce in `ask_your_drawer/CHANGELOG.md`
 3. Push su `main`
 
 Il workflow builda `amd64` e `aarch64` su runner nativi, firma le immagini con

@@ -1,4 +1,4 @@
-# Pharma Store
+# Ask Your Drawer
 
 Gestione di prodotti, lotti, scorte e scadenze, con interfaccia integrata in
 Home Assistant tramite ingress.
@@ -47,7 +47,7 @@ a `0`. Un prodotto con una propria soglia di riordino usa quella.
 
 ## Dati e backup
 
-Il database è il file `/data/pharma-store.db` dentro l'add-on. È incluso nei
+Il database è il file `/data/ask-your-drawer.db` dentro l'add-on. È incluso nei
 backup di Home Assistant.
 
 L'add-on è configurato con `backup: cold`: durante un backup viene **fermato
@@ -117,7 +117,7 @@ host. Se ne aggiungi una, puoi far controllare al Supervisor l'endpoint
 ## Risoluzione dei problemi
 
 **L'interfaccia resta bianca.** Guarda il log dell'add-on (Impostazioni →
-Add-on → Pharma Store → Log). Se compare `Frontend non compilato`, l'immagine è
+Add-on → Ask Your Drawer → Log). Se compare `Frontend non compilato`, l'immagine è
 stata costruita senza lo step `npm run build:web`.
 
 **L'add-on non si installa.** Impostazioni → Sistema → Log, voce **Supervisor**

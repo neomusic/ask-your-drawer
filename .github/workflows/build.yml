@@ -5,15 +5,15 @@ name: Build add-on
 # ripubblichi nulla: per rilasciare, bisogna alzare `version` in config.yaml.
 on:
   push:
-    branches: [main]
+    branches: [master]
     paths:
-      - 'pharma_store/**'
+      - 'ask_your_drawer/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
 
 env:
-  ADDON_PATH: pharma_store
-  IMAGE_NAME: pharma-store
+  ADDON_PATH: ask_your_drawer
+  IMAGE_NAME: ask-your-drawer
   ARCHITECTURES: '["amd64", "aarch64"]'
 
 permissions:

@@ -1,5 +1,5 @@
 # Immagine per lo sviluppo locale (non per la build di produzione: quella è
-# pharma_store/Dockerfile, con base Home Assistant). Qui basta un Node Alpine
+# ask_your_drawer/Dockerfile, con base Home Assistant). Qui basta un Node Alpine
 # con la toolchain per compilare il binding nativo di better-sqlite3.
 FROM node:24-alpine
 

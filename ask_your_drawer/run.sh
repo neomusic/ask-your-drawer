@@ -18,7 +18,7 @@ export PORT="8099"
 # In produzione accetta connessioni solo dal proxy ingress del Supervisor.
 export INGRESS_ONLY="true"
 
-bashio::log.info "Avvio Pharma Store (log_level=${LOG_LEVEL})"
+bashio::log.info "Avvio Ask Your Drawer (log_level=${LOG_LEVEL})"
 
 cd /app
 exec node dist/server/index.js

@@ -1,7 +1,7 @@
 ---
-name: Pharma Store
+name: Ask Your Drawer
 version: "0.1.0"
-slug: pharma_store
+slug: ask_your_drawer
 description: >-
   Gestione prodotti, scorte e scadenze con interfaccia React e database SQLite
 url: https://github.com/neomusic/ask-your-drawer
@@ -16,7 +16,7 @@ url: https://github.com/neomusic/ask-your-drawer
 # sistema. Il pacchetto GHCR è privato: serve una credenziale registry
 # configurata in Home Assistant (Impostazioni → Componenti aggiuntivi →
 # Store → ⋮ → Aggiungi registro) con un token GitHub (scope read:packages).
-image: ghcr.io/neomusic/{arch}-pharma-store
+image: ghcr.io/neomusic/{arch}-ask-your-drawer
 
 arch:
   - amd64
@@ -33,7 +33,7 @@ ingress: true
 ingress_port: 8099
 ingress_entry: "/"
 panel_icon: mdi:pill
-panel_title: Pharma Store
+panel_title: Ask Your Drawer
 panel_admin: true
 
 # Il database è un file SQLite in /data, che il Supervisor monta sempre e

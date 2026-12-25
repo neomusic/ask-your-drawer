@@ -16,6 +16,6 @@ export default defineConfig({
   schema: './src/server/db/schema.ts',
   out: './drizzle',
   dbCredentials: {
-    url: `${process.env.DATA_DIR ?? './.data'}/pharma-store.db`,
+    url: `${process.env.DATA_DIR ?? './.data'}/ask-your-drawer.db`,
   },
 });

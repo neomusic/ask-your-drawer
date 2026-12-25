@@ -1,5 +1,5 @@
-# Ambiente di sviluppo locale per l'add-on Pharma Store.
-# Non è l'immagine di produzione (quella è pharma_store/Dockerfile, con base
+# Ambiente di sviluppo locale per l'add-on Ask Your Drawer.
+# Non è l'immagine di produzione (quella è ask_your_drawer/Dockerfile, con base
 # Home Assistant): qui gira `npm run dev` dentro un container Linux, per
 # evitare di dipendere dalla toolchain nativa dell'host (node-gyp per
 # better-sqlite3 richiede Python 3 + un compilatore C++).
@@ -14,7 +14,7 @@
 services:
   app:
     build:
-      context: ./pharma_store/app
+      context: ./ask_your_drawer/app
       dockerfile: Dockerfile.dev
     # Evita che `concurrently` (PID 1) ignori i segnali di stop: senza init,
     # `docker compose stop` aspetta l'intero timeout prima di uccidere il container.
@@ -23,7 +23,7 @@ services:
       - '5173:5173' # Vite (frontend)
       - '8099:8099' # Fastify (API, proxata da Vite su /api)
     volumes:
-      - ./pharma_store/app:/app
+      - ./ask_your_drawer/app:/app
       # Volume anonimo: isola i node_modules installati nel container (Linux)
       # da quelli eventualmente presenti sull'host, con binding nativi
       # incompatibili. Deve restare anonimo, non named: un volume named viene
@@ -33,7 +33,7 @@ services:
     environment:
       HOST: '0.0.0.0'
       PORT: '8099'
-      # Il database di sviluppo finisce in pharma_store/app/.data (bind-montato
+      # Il database di sviluppo finisce in ask_your_drawer/app/.data (bind-montato
       # sopra insieme al resto della cartella app), ignorato da git.
       DATA_DIR: /app/.data
       INGRESS_ONLY: 'false'

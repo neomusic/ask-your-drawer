@@ -48,7 +48,7 @@ export const config = {
   host: process.env.HOST ?? '0.0.0.0',
   port: readInt(process.env.PORT, 8099),
   dataDir,
-  databaseFile: resolve(dataDir, 'pharma-store.db'),
+  databaseFile: resolve(dataDir, 'ask-your-drawer.db'),
   logLevel: process.env.LOG_LEVEL ?? 'info',
   expiryWarningDays: readInt(process.env.EXPIRY_WARNING_DAYS, 60),
   lowStockThreshold: readInt(process.env.LOW_STOCK_THRESHOLD, 10),

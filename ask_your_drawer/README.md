@@ -1,4 +1,4 @@
-# Pharma Store
+# Ask Your Drawer
 
 Anagrafica prodotti con gestione di lotti, scorte e scadenze, con interfaccia
 integrata nella barra laterale di Home Assistant.
@@ -12,7 +12,7 @@ integrata nella barra laterale di Home Assistant.
 ## Installazione
 
 1. Aggiungi il repository all'Add-on Store (⋮ → Repositories).
-2. Installa **Pharma Store** e avvialo.
+2. Installa **Ask Your Drawer** e avvialo.
 3. Apri l'interfaccia dalla barra laterale.
 
 Le opzioni e il funzionamento sono descritti in [DOCS.md](DOCS.md).

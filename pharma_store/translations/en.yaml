@@ -1,0 +1,18 @@
+---
+configuration:
+  log_level:
+    name: Log level
+    description: >-
+      Verbosity of the add-on log. Use "debug" to see every HTTP request
+      handled by the add-on.
+  expiry_warning_days:
+    name: Expiry warning window (days)
+    description: >-
+      A batch is reported in the Alerts tab when its expiry date falls within
+      this many days from today.
+  low_stock_threshold:
+    name: Default low-stock threshold
+    description: >-
+      Fallback threshold used for products that do not define their own reorder
+      level. A product is reported as low on stock when its total quantity is
+      at or below this value.

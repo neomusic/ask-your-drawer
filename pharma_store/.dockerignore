@@ -1,0 +1,12 @@
+app/node_modules
+app/dist
+app/.data
+app/drizzle
+**/*.db
+**/*.db-wal
+**/*.db-shm
+.DS_Store
+*.md
+translations
+icon.png
+logo.png

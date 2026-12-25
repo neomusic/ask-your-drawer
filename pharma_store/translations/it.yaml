@@ -1,0 +1,18 @@
+---
+configuration:
+  log_level:
+    name: Livello di log
+    description: >-
+      Verbosità del log dell'add-on. Usa "debug" per vedere ogni richiesta HTTP
+      gestita dall'add-on.
+  expiry_warning_days:
+    name: Finestra di preavviso scadenza (giorni)
+    description: >-
+      Un lotto viene segnalato nella scheda Avvisi quando la sua data di
+      scadenza cade entro questo numero di giorni da oggi.
+  low_stock_threshold:
+    name: Soglia scorta minima predefinita
+    description: >-
+      Soglia di riserva usata per i prodotti che non definiscono un proprio
+      livello di riordino. Un prodotto è segnalato in scorta bassa quando la
+      quantità totale è pari o inferiore a questo valore.

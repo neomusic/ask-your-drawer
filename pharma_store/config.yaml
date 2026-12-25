@@ -1,0 +1,48 @@
+---
+name: Pharma Store
+version: "0.1.0"
+slug: pharma_store
+description: >-
+  Gestione prodotti, scorte e scadenze con interfaccia React e database SQLite
+url: https://github.com/YOUR_GITHUB_USERNAME/pharma-store
+
+# Immagini pre-buildate pubblicate dalla CI su GHCR.
+# Il Supervisor sostituisce {arch} con l'architettura della macchina e ottiene
+# ad es. ghcr.io/YOUR_GITHUB_USERNAME/amd64-pharma-store:0.1.0
+#
+# Per forzare la build locale (sviluppo), commenta la riga `image`.
+image: ghcr.io/YOUR_GITHUB_USERNAME/{arch}-pharma-store
+
+arch:
+  - amd64
+  - aarch64
+
+# L'immagine base include s6-overlay, che fa già da init: non serve quello di Docker.
+init: false
+startup: application
+boot: auto
+
+# L'interfaccia viene servita dentro Home Assistant tramite ingress:
+# nessuna porta esposta, nessun login separato.
+ingress: true
+ingress_port: 8099
+ingress_entry: "/"
+panel_icon: mdi:pill
+panel_title: Pharma Store
+panel_admin: true
+
+# Il database è un file SQLite in /data, che il Supervisor monta sempre e
+# conserva tra riavvii e aggiornamenti dell'add-on.
+# `cold` ferma l'add-on durante il backup di Home Assistant: è l'unico modo
+# per avere uno snapshot SQLite garantito consistente.
+backup: cold
+
+options:
+  log_level: info
+  expiry_warning_days: 60
+  low_stock_threshold: 10
+
+schema:
+  log_level: list(trace|debug|info|notice|warning|error|fatal)
+  expiry_warning_days: int(1,730)
+  low_stock_threshold: int(0,1000000)

@@ -6,14 +6,17 @@ description: >-
   Gestione prodotti, scorte e scadenze con interfaccia React e database SQLite
 url: https://github.com/neomusic/ask-your-drawer
 
-# Immagini pre-buildate pubblicate dalla CI su GHCR (richiede una pipeline CI
-# non ancora presente in questo repo).
-# Il Supervisor sostituirebbe {arch} con l'architettura della macchina, es.
-# ghcr.io/neomusic/amd64-pharma-store:0.1.0.
-#
-# Per ora `image` è commentata: il Supervisor builda localmente dal Dockerfile
-# di questa cartella a ogni installazione/rebuild dell'add-on.
-# image: ghcr.io/neomusic/{arch}-pharma-store
+# Immagine pre-buildata: costruita e pubblicata a mano dal Mac (non da una
+# pipeline CI, che non esiste ancora in questo repo) con
+#   docker buildx build --platform linux/arm64 ... --push
+# Il Supervisor sostituisce {arch} con l'architettura della macchina e scarica
+# l'immagine già pronta invece di compilarla sul dispositivo: la build locale
+# (soprattutto la compilazione nativa di better-sqlite3) va evitata su una
+# Raspberry Pi con poca RAM, dove può saturare la memoria e bloccare il
+# sistema. Il pacchetto GHCR è privato: serve una credenziale registry
+# configurata in Home Assistant (Impostazioni → Componenti aggiuntivi →
+# Store → ⋮ → Aggiungi registro) con un token GitHub (scope read:packages).
+image: ghcr.io/neomusic/{arch}-pharma-store
 
 arch:
   - amd64

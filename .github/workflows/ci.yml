@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Typecheck e build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pharma_store/app
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      # `npm ci` richiede package-lock.json; finché non è committato si ripiega
+      # su `npm install`, come fa anche il Dockerfile.
+      - run: npm ci || npm install
+
+      - run: npm run typecheck
+
+      - run: npm run build
+
+  addon:
+    name: Valida i metadati dell'add-on
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: pip install --quiet pyyaml
+
+      - name: Controlla repository.yaml, config.yaml e traduzioni
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import sys
+
+          import yaml
+
+          errors = []
+
+          def load(path):
+              try:
+                  with open(path) as handle:
+                      return yaml.safe_load(handle)
+              except Exception as exc:  # noqa: BLE001
+                  errors.append(f"{path}: YAML non valido ({exc})")
+                  return None
+
+          repository = load("repository.yaml")
+          if isinstance(repository, dict):
+              for key in ("name", "url"):
+                  if not repository.get(key):
+                      errors.append(f"repository.yaml: manca '{key}'")
+              if "YOUR_GITHUB_USERNAME" in str(repository.get("url", "")):
+                  errors.append("repository.yaml: il placeholder YOUR_GITHUB_USERNAME non è stato sostituito")
+
+          config = load("pharma_store/config.yaml")
+          if isinstance(config, dict):
+              for key in ("name", "version", "slug", "description", "arch"):
+                  if not config.get(key):
+                      errors.append(f"config.yaml: manca '{key}'")
+
+              image = str(config.get("image", ""))
+              if "YOUR_GITHUB_USERNAME" in image:
+                  errors.append("config.yaml: il placeholder YOUR_GITHUB_USERNAME non è stato sostituito")
+              if image and "{arch}" not in image:
+                  errors.append("config.yaml: 'image' deve contenere il segnaposto {arch}")
+
+              options = config.get("options") or {}
+              schema = config.get("schema") or {}
+              for key in options:
+                  if key not in schema:
+                      errors.append(f"config.yaml: l'opzione '{key}' non ha una voce in 'schema'")
+              for key in schema:
+                  if key not in options and not str(key).endswith("?"):
+                      errors.append(f"config.yaml: lo schema '{key}' non ha un default in 'options'")
+
+          for path in sorted(pathlib.Path("pharma_store/translations").glob("*.yaml")):
+              translation = load(path)
+              if not isinstance(translation, dict):
+                  continue
+              described = set((translation.get("configuration") or {}).keys())
+              declared = set((config or {}).get("options", {}).keys())
+              missing = declared - described
+              if missing:
+                  errors.append(f"{path}: opzioni senza traduzione: {', '.join(sorted(missing))}")
+
+          if errors:
+              for error in errors:
+                  print(f"::error::{error}")
+              sys.exit(1)
+
+          print("Metadati dell'add-on validi.")
+          PY

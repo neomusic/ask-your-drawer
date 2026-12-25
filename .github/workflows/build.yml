@@ -1,0 +1,97 @@
+name: Build add-on
+
+# Pubblica le immagini su GHCR quando cambia l'add-on.
+# `skip-existing` fa sì che una ri-esecuzione sulla stessa versione non
+# ripubblichi nulla: per rilasciare, bisogna alzare `version` in config.yaml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'pharma_store/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+env:
+  ADDON_PATH: pharma_store
+  IMAGE_NAME: pharma-store
+  ARCHITECTURES: '["amd64", "aarch64"]'
+
+permissions:
+  contents: read
+
+jobs:
+  init:
+    name: Prepara build
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: pip install --quiet pyyaml
+
+      - name: Leggi la versione da config.yaml
+        id: version
+        run: |
+          version="$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["version"])' "${ADDON_PATH}/config.yaml")"
+          if [ -z "$version" ]; then
+            echo "::error::Nessuna chiave 'version' in ${ADDON_PATH}/config.yaml"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Versione dell'add-on: ${version}"
+
+      - name: Prepara la matrice multi-arch
+        id: matrix
+        uses: home-assistant/builder/actions/prepare-multi-arch-matrix@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          image-name: ${{ env.IMAGE_NAME }}
+
+  build:
+    name: Build ${{ matrix.arch }}
+    needs: init
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.init.outputs.matrix) }}
+    permissions:
+      contents: read
+      id-token: write # firma cosign
+      packages: write # push su GHCR
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: home-assistant/builder/actions/build-image@2026.09.0
+        with:
+          arch: ${{ matrix.arch }}
+          context: ${{ env.ADDON_PATH }}
+          image: ${{ matrix.image }}
+          image-tags: |
+            ${{ needs.init.outputs.version }}
+            latest
+          version: ${{ needs.init.outputs.version }}
+          build-args: |
+            BUILD_VERSION=${{ needs.init.outputs.version }}
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          push: 'true'
+          skip-existing: ${{ needs.init.outputs.version }}
+
+  manifest:
+    name: Manifest multi-arch
+    needs: [init, build]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      packages: write
+    steps:
+      - uses: home-assistant/builder/actions/publish-multi-arch-manifest@2026.09.0
+        with:
+          architectures: ${{ env.ARCHITECTURES }}
+          image-name: ${{ env.IMAGE_NAME }}
+          image-tags: |
+            ${{ needs.init.outputs.version }}
+            latest
+          container-registry-password: ${{ secrets.GITHUB_TOKEN }}
+          skip-existing: ${{ needs.init.outputs.version }}

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.data/
+.docker-data/
+
+# Output di `npm run db:diff` (drizzle-kit): materiale di lavoro, non build.
+pharma_store/app/drizzle/
+
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+*.log
+.env
+.env.local

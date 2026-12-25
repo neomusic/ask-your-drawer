@@ -8,6 +8,7 @@ import { ingressBaseHref, normalizeIp } from './lib/ingress.js';
 import { describeError, log, setLogLevel } from './logger.js';
 import { registerAlertRoutes } from './routes/alerts.js';
 import { registerBatchRoutes } from './routes/batches.js';
+import { registerDiagnosticsRoutes } from './routes/diagnostics.js';
 import { registerProductRoutes } from './routes/products.js';
 import { registerSystemRoutes } from './routes/system.js';
 
@@ -113,6 +114,7 @@ await app.register(
 );
 
 app.get('/', sendSpa);
+registerDiagnosticsRoutes(app);
 
 app.setNotFoundHandler(async (request, reply) => {
   if (request.url === '/api' || request.url.startsWith('/api/')) {

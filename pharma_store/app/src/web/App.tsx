@@ -31,7 +31,9 @@ export default function App() {
           </span>
           <div>
             <h1>Pharma Store</h1>
-            <p className="brand-meta">{subtitle === '' ? ' ' : subtitle}</p>
+            <p className="brand-meta">
+              {subtitle === '' ? ' ' : subtitle} · <a href="diag/camera-test">Test fotocamera</a>
+            </p>
           </div>
         </div>
 

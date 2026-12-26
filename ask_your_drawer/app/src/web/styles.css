@@ -469,6 +469,33 @@ input[type='search'].input {
   box-shadow: 0 18px 50px rgb(0 0 0 / 28%);
 }
 
+/* --- scanner barcode --- */
+
+.scan-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: #000;
+}
+
+.scan-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan-overlay {
+  position: absolute;
+  inset: 12%;
+  /* Colore fisso, non un token di tema: sta sempre sopra il video nero,
+     mai su una superficie chiara/scura dell'app. */
+  border: 2px solid rgb(255 255 255 / 85%);
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

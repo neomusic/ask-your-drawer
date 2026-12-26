@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { Product } from '../../shared/api';
 import { PRODUCT_FORM_LABELS } from '../../shared/api';
 import { api } from '../api';
@@ -7,13 +7,16 @@ import { useResource } from '../hooks/useResource';
 import { BatchPanel } from './BatchPanel';
 import { ProductForm } from './ProductForm';
 
-/** `null` = modale chiusa, `'new'` = creazione, altrimenti modifica. */
-type Editing = Product | 'new' | null;
+const BarcodeScanView = lazy(() => import('./BarcodeScanView'));
+
+/** `null` = modale chiusa. */
+type Editing = { kind: 'existing'; product: Product } | { kind: 'new'; sku?: string } | null;
 
 export function InventoryView() {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
+  const [scanning, setScanning] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -43,6 +46,28 @@ export function InventoryView() {
     }
   }
 
+  /** Codice letto dalla fotocamera o digitato manualmente nel modale di scan. */
+  async function handleScanned(rawCode: string): Promise<void> {
+    setScanning(false);
+    setActionError(null);
+
+    try {
+      const matches = await api.listProducts(rawCode);
+      // L'endpoint fa substring match su sku/nome: il filtro esatto va fatto qui.
+      const existing = matches.find((product) => product.sku === rawCode);
+
+      if (existing !== undefined) {
+        setSearch(rawCode);
+        setQuery(rawCode);
+        setExpandedId(existing.id);
+      } else {
+        setEditing({ kind: 'new', sku: rawCode });
+      }
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   const rows = products.data ?? [];
 
   return (
@@ -60,9 +85,18 @@ export function InventoryView() {
         />
         <button
           type="button"
+          className="button button-ghost"
+          onClick={() => {
+            setScanning(true);
+          }}
+        >
+          Scansiona codice
+        </button>
+        <button
+          type="button"
           className="button button-primary"
           onClick={() => {
-            setEditing('new');
+            setEditing({ kind: 'new' });
           }}
         >
           Nuovo prodotto
@@ -133,7 +167,7 @@ export function InventoryView() {
                         type="button"
                         className="button button-ghost"
                         onClick={() => {
-                          setEditing(product);
+                          setEditing({ kind: 'existing', product });
                         }}
                       >
                         Modifica
@@ -180,13 +214,15 @@ export function InventoryView() {
             className="modal"
             role="dialog"
             aria-modal="true"
-            aria-label={editing === 'new' ? 'Nuovo prodotto' : 'Modifica prodotto'}
+            aria-label={editing.kind === 'new' ? 'Nuovo prodotto' : 'Modifica prodotto'}
             onClick={(event) => {
               event.stopPropagation();
             }}
           >
             <ProductForm
-              product={editing === 'new' ? null : editing}
+              key={editing.kind === 'new' ? (editing.sku ?? 'new') : editing.product.id}
+              product={editing.kind === 'existing' ? editing.product : null}
+              initialSku={editing.kind === 'new' ? editing.sku : undefined}
               onSaved={() => {
                 setEditing(null);
                 products.reload();
@@ -197,6 +233,19 @@ export function InventoryView() {
             />
           </div>
         </div>
+      )}
+
+      {scanning && (
+        <Suspense fallback={null}>
+          <BarcodeScanView
+            onDetected={(code) => {
+              void handleScanned(code);
+            }}
+            onClose={() => {
+              setScanning(false);
+            }}
+          />
+        </Suspense>
       )}
     </section>
   );

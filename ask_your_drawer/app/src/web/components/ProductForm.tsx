@@ -6,6 +6,8 @@ import { api } from '../api';
 interface Props {
   /** `null` per creare un nuovo prodotto. */
   product: Product | null;
+  /** SKU da precompilare alla creazione, es. dopo una scansione senza prodotto corrispondente. */
+  initialSku?: string;
   onSaved: () => void;
   onCancel: () => void;
 }
@@ -21,10 +23,10 @@ interface FormState {
   notes: string;
 }
 
-function initialState(product: Product | null): FormState {
+function initialState(product: Product | null, initialSku?: string): FormState {
   if (product === null) {
     return {
-      sku: '',
+      sku: initialSku ?? '',
       name: '',
       form: 'other',
       strength: '',
@@ -52,8 +54,8 @@ function emptyToNull(value: string): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-export function ProductForm({ product, onSaved, onCancel }: Props) {
-  const [state, setState] = useState<FormState>(() => initialState(product));
+export function ProductForm({ product, initialSku, onSaved, onCancel }: Props) {
+  const [state, setState] = useState<FormState>(() => initialState(product, initialSku));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 

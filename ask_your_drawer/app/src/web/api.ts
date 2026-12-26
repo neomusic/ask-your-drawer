@@ -1,5 +1,6 @@
 import type {
   Alerts,
+  BarcodeLookupResult,
   Batch,
   BatchInput,
   Product,
@@ -74,4 +75,6 @@ export const api = {
   createBatch: (productId: number, input: BatchInput) =>
     request<Batch>(`products/${productId}/batches`, { method: 'POST', body: input }),
   deleteBatch: (id: number) => request<void>(`batches/${id}`, { method: 'DELETE' }),
+
+  lookupBarcode: (code: string) => request<BarcodeLookupResult>(`barcode-lookup?code=${encodeURIComponent(code)}`),
 };

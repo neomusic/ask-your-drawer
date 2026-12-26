@@ -1,108 +1,171 @@
 import { PRODUCT_FORM_LABELS } from '../../shared/api';
-import { api } from '../api';
-import { formatDate, formatRelativeExpiry } from '../format';
-import { useResource } from '../hooks/useResource';
+import { formatDate } from '../format';
+import { CheckIcon, RefreshIcon } from '../icons';
+import { useAlerts } from '../queries';
 
 export function AlertsView() {
-  const alerts = useResource('alerts', () => api.alerts());
+  const { data, error, isFetching, refetch } = useAlerts();
 
-  if (alerts.error !== null) {
-    return <p className="notice notice-error">{alerts.error}</p>;
-  }
-  if (alerts.data === null) {
-    return <p className="notice">Caricamento…</p>;
+  if (error !== null) {
+    return (
+      <p className="bg-critical text-on-critical rounded-md px-gutter-md py-gutter-sm">
+        {error.message}
+      </p>
+    );
   }
 
-  const { lowStock, expiring, settings } = alerts.data;
+  if (data === undefined) {
+    return <p className="font-body text-body-md text-on-surface-muted">Caricamento…</p>;
+  }
+
+  const { lowStock, expiring, settings } = data;
+  const isEmpty = lowStock.length === 0 && expiring.length === 0;
 
   return (
-    <div className="stack">
-      <div className="toolbar">
-        <p className="muted">
-          Soglia globale: {settings.lowStockThreshold} pezzi · finestra scadenze:{' '}
-          {settings.expiryWarningDays} giorni. Si cambiano nelle opzioni dell'add-on.
-        </p>
-        <button type="button" className="button button-ghost" onClick={alerts.reload}>
-          Aggiorna
+    <section className="flex flex-col gap-gutter-lg">
+      <div className="flex items-center justify-between">
+        <span className="font-label text-label-sm text-on-surface-muted">
+          {isFetching ? 'Aggiornamento…' : 'Aggiornato'}
+        </span>
+        <button
+          type="button"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md text-primary hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change"
+          onClick={() => {
+            refetch();
+          }}
+        >
+          <RefreshIcon size={18} />
+          <span className="font-body text-body-md font-medium">Aggiorna</span>
         </button>
       </div>
 
-      <section className="stack">
-        <h2>Scorte basse ({lowStock.length})</h2>
-        {lowStock.length === 0 ? (
-          <p className="muted">Nessun prodotto sotto soglia.</p>
-        ) : (
-          <div className="table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">SKU</th>
-                  <th scope="col">Prodotto</th>
-                  <th scope="col">Forma</th>
-                  <th scope="col" className="numeric">
-                    Scorta
-                  </th>
-                  <th scope="col" className="numeric">
-                    Soglia
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {lowStock.map(({ product, threshold }) => (
-                  <tr key={product.id}>
-                    <td className="mono">{product.sku}</td>
-                    <td>{product.name}</td>
-                    <td>{PRODUCT_FORM_LABELS[product.form]}</td>
-                    <td className="numeric">
-                      <span className="stock stock-low">{product.stock}</span>
-                    </td>
-                    <td className="numeric">{threshold}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <p className="font-label text-label-sm text-on-surface-muted">
+        Soglia globale: {settings.lowStockThreshold} pezzi · finestra scadenze:{' '}
+        {settings.expiryWarningDays} giorni. Si cambiano nelle opzioni dell'add-on.
+      </p>
 
-      <section className="stack">
-        <h2>Lotti in scadenza ({expiring.length})</h2>
-        {expiring.length === 0 ? (
-          <p className="muted">Nessun lotto in scadenza nella finestra configurata.</p>
-        ) : (
-          <div className="table-scroll">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">SKU</th>
-                  <th scope="col">Prodotto</th>
-                  <th scope="col">Lotto</th>
-                  <th scope="col">Scadenza</th>
-                  <th scope="col" className="numeric">
-                    Quantità
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {expiring.map((batch) => (
-                  <tr key={batch.batchId}>
-                    <td className="mono">{batch.sku}</td>
-                    <td>{batch.name}</td>
-                    <td className="mono">{batch.lotNumber}</td>
-                    <td>
-                      {formatDate(batch.expiryDate)}{' '}
-                      <span className={batch.expired ? 'chip chip-danger' : 'chip chip-warn'}>
-                        {formatRelativeExpiry(batch.expiryDate)}
+      {isEmpty ? (
+        <section className="bg-surface border border-outline rounded-lg px-gutter-xl py-section text-center flex flex-col items-center gap-gutter-sm">
+          <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-success text-on-success">
+            <CheckIcon size={22} />
+          </span>
+          <p className="font-body text-body-md text-on-surface">Nessun avviso al momento</p>
+        </section>
+      ) : (
+        <>
+          {lowStock.length > 0 && (
+            <section
+              aria-labelledby="low-stock-heading"
+              className="bg-surface border border-outline rounded-lg overflow-hidden"
+            >
+              <div className="px-gutter-lg py-gutter-md border-b border-divider flex items-center justify-between">
+                <h2 id="low-stock-heading" className="font-headline text-headline-md text-on-surface">
+                  Scorte basse
+                </h2>
+                <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                  {lowStock.length} prodotti
+                </span>
+              </div>
+              <ul className="divide-y divide-divider">
+                {lowStock.map(({ product, threshold }) => (
+                  <li
+                    key={product.id}
+                    className="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
+                  >
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <div className="flex items-center gap-gutter-sm flex-wrap">
+                        <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                          {product.sku}
+                        </span>
+                        {product.prescriptionRequired && (
+                          <span
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent text-on-accent"
+                            title="Richiede ricetta"
+                          >
+                            <span className="font-label text-label-sm font-medium">Rx</span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-body text-body-md font-medium text-on-surface">
+                        {product.name}
+                        {product.strength ? ` ${product.strength}` : ''}
                       </span>
-                    </td>
-                    <td className="numeric">{batch.quantity}</td>
-                  </tr>
+                      <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                        Soglia: {threshold} ({PRODUCT_FORM_LABELS[product.form]})
+                      </span>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="font-body text-body-md font-semibold text-on-critical tabular-nums">
+                        {product.stock}
+                      </span>
+                      <span className="block font-label text-label-sm text-on-surface-muted">
+                        rimasti
+                      </span>
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
+              </ul>
+            </section>
+          )}
+
+          {expiring.length > 0 && (
+            <section
+              aria-labelledby="expiring-heading"
+              className="bg-surface border border-outline rounded-lg overflow-hidden"
+            >
+              <div className="px-gutter-lg py-gutter-md border-b border-divider flex items-center justify-between">
+                <h2 id="expiring-heading" className="font-headline text-headline-md text-on-surface">
+                  Lotti in scadenza
+                </h2>
+                <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                  {expiring.length} lotti
+                </span>
+              </div>
+              <ul className="divide-y divide-divider">
+                {expiring.map((batch) => (
+                  <li
+                    key={batch.batchId}
+                    className="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md"
+                  >
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="flex items-center gap-gutter-sm flex-wrap">
+                        <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                          {batch.lotNumber}
+                        </span>
+                        {batch.expired ? (
+                          <span
+                            role="status"
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-critical text-on-critical"
+                          >
+                            <span className="font-label text-label-sm font-medium whitespace-nowrap">
+                              Scaduto
+                            </span>
+                          </span>
+                        ) : (
+                          <span
+                            role="status"
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning text-on-warning"
+                          >
+                            <span className="font-label text-label-sm font-medium whitespace-nowrap">
+                              In scadenza
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                      <span className="font-body text-body-md font-medium text-on-surface">
+                        {batch.name}
+                      </span>
+                      <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                        Scad. {formatDate(batch.expiryDate)} · Qtà {batch.quantity}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </section>
   );
 }

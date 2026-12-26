@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -19,7 +20,7 @@ const devBaseHref: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), devBaseHref],
+  plugins: [react(), tailwindcss(), devBaseHref],
 
   // Asset con URL relativi, così si risolvono contro il <base href> iniettato.
   base: './',

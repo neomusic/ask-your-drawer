@@ -3,7 +3,8 @@ import type { Product } from '../../shared/api';
 import { PRODUCT_FORM_LABELS } from '../../shared/api';
 import { api } from '../api';
 import { formatDate } from '../format';
-import { useResource } from '../hooks/useResource';
+import { ChevronDownIcon, ChevronUpIcon, PlusIcon, ScanIcon, SearchIcon } from '../icons';
+import { useDeleteProduct, useProducts } from '../queries';
 import { BatchPanel } from './BatchPanel';
 import { ProductForm } from './ProductForm';
 
@@ -12,7 +13,11 @@ const BarcodeScanView = lazy(() => import('./BarcodeScanView'));
 /** `null` = modale chiusa. */
 type Editing = { kind: 'existing'; product: Product } | { kind: 'new'; sku?: string } | null;
 
-export function InventoryView() {
+interface Props {
+  onOpenDetail: (product: Product) => void;
+}
+
+export function InventoryView({ onOpenDetail }: Props) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
@@ -20,7 +25,8 @@ export function InventoryView() {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const products = useResource(`products:${query}`, () => api.listProducts(query));
+  const products = useProducts(query);
+  const deleteProduct = useDeleteProduct();
 
   // Evita una richiesta per ogni tasto premuto.
   useEffect(() => {
@@ -38,9 +44,8 @@ export function InventoryView() {
 
     setActionError(null);
     try {
-      await api.deleteProduct(product.id);
+      await deleteProduct.mutateAsync(product.id);
       if (expandedId === product.id) setExpandedId(null);
-      products.reload();
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
     }
@@ -71,136 +76,177 @@ export function InventoryView() {
   const rows = products.data ?? [];
 
   return (
-    <section className="stack">
-      <div className="toolbar">
-        <input
-          type="search"
-          className="input"
-          placeholder="Cerca per nome o SKU…"
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value);
-          }}
-          aria-label="Cerca prodotti"
-        />
+    <section className="flex flex-col gap-gutter-lg">
+      <section
+        aria-label="Ricerca e azioni"
+        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-gutter-sm"
+      >
+        <div className="flex items-center gap-gutter-sm flex-1">
+          <label className="relative flex items-center flex-1">
+            <span className="sr-only">Cerca per nome o SKU</span>
+            <span className="absolute left-3.5 pointer-events-none text-on-surface-muted">
+              <SearchIcon className="text-on-surface-muted" size={20} />
+            </span>
+            <input
+              type="search"
+              placeholder="Cerca per nome o SKU…"
+              className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 rounded-md bg-surface text-on-surface placeholder:text-on-surface-muted border border-outline focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none font-body text-body-md"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
+              aria-label="Cerca per nome o SKU"
+            />
+          </label>
+          <button
+            type="button"
+            aria-label="Scansiona codice a barre"
+            className="inline-flex items-center justify-center w-[44px] h-[44px] shrink-0 rounded-md bg-surface text-on-surface border border-outline hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change"
+            onClick={() => {
+              setScanning(true);
+            }}
+          >
+            <ScanIcon size={20} />
+          </button>
+        </div>
         <button
           type="button"
-          className="button button-ghost"
-          onClick={() => {
-            setScanning(true);
-          }}
-        >
-          Scansiona codice
-        </button>
-        <button
-          type="button"
-          className="button button-primary"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-state-change shrink-0"
           onClick={() => {
             setEditing({ kind: 'new' });
           }}
         >
-          Nuovo prodotto
+          <PlusIcon size={20} />
+          <span className="font-body text-body-md font-medium whitespace-nowrap">Nuovo prodotto</span>
         </button>
-      </div>
+      </section>
 
-      {actionError !== null && <p className="notice notice-error">{actionError}</p>}
-      {products.error !== null && <p className="notice notice-error">{products.error}</p>}
-
-      {products.loading && products.data === null ? (
-        <p className="notice">Caricamento…</p>
-      ) : rows.length === 0 ? (
-        <p className="notice">
-          {query === '' ? 'Nessun prodotto in archivio. Creane uno per iniziare.' : 'Nessun risultato.'}
-        </p>
-      ) : (
-        <div className="table-scroll">
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">SKU</th>
-                <th scope="col">Prodotto</th>
-                <th scope="col">Forma</th>
-                <th scope="col" className="numeric">
-                  Scorta
-                </th>
-                <th scope="col">Prossima scadenza</th>
-                <th scope="col">
-                  <span className="sr-only">Azioni</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((product) => {
-                const threshold = product.reorderLevel;
-                const low = threshold > 0 && product.stock <= threshold;
-                const isExpanded = expandedId === product.id;
-
-                return [
-                  <tr key={product.id} className={isExpanded ? 'row-expanded' : undefined}>
-                    <td className="mono">{product.sku}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="link"
-                        aria-expanded={isExpanded}
-                        onClick={() => {
-                          setExpandedId(isExpanded ? null : product.id);
-                        }}
-                      >
-                        {product.name}
-                      </button>
-                      {product.strength !== null && <span className="muted"> {product.strength}</span>}
-                      {product.prescriptionRequired && (
-                        <span className="chip" title="Richiede ricetta">
-                          Rx
-                        </span>
-                      )}
-                    </td>
-                    <td>{PRODUCT_FORM_LABELS[product.form]}</td>
-                    <td className="numeric">
-                      <span className={low ? 'stock stock-low' : 'stock'}>{product.stock}</span>
-                      {threshold > 0 && <span className="muted"> / {threshold}</span>}
-                    </td>
-                    <td>{formatDate(product.nextExpiry)}</td>
-                    <td className="actions">
-                      <button
-                        type="button"
-                        className="button button-ghost"
-                        onClick={() => {
-                          setEditing({ kind: 'existing', product });
-                        }}
-                      >
-                        Modifica
-                      </button>
-                      <button
-                        type="button"
-                        className="button button-ghost button-danger"
-                        onClick={() => {
-                          void handleDelete(product);
-                        }}
-                      >
-                        Elimina
-                      </button>
-                    </td>
-                  </tr>,
-                  isExpanded ? (
-                    <tr key={`${String(product.id)}-batches`} className="row-detail">
-                      <td colSpan={6}>
-                        <BatchPanel
-                          product={product}
-                          onChanged={() => {
-                            products.reload();
-                          }}
-                        />
-                      </td>
-                    </tr>
-                  ) : null,
-                ];
-              })}
-            </tbody>
-          </table>
-        </div>
+      {actionError !== null && (
+        <p className="bg-critical text-on-critical rounded-md px-gutter-md py-gutter-sm">{actionError}</p>
       )}
+      {products.error !== null && (
+        <p className="bg-critical text-on-critical rounded-md px-gutter-md py-gutter-sm">
+          {products.error.message}
+        </p>
+      )}
+
+      <section aria-label="Elenco prodotti" className="bg-surface border border-outline rounded-lg overflow-hidden">
+        <div className="px-gutter-lg py-gutter-md border-b border-divider flex items-center justify-between">
+          <h2 className="font-headline text-headline-md text-on-surface">Prodotti in archivio</h2>
+          <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+            {`${String(rows.length)} prodotti`}
+          </span>
+        </div>
+
+        {products.isLoading ? (
+          <p className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">Caricamento…</p>
+        ) : rows.length === 0 ? (
+          <p className="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface-muted">
+            {query === '' ? 'Nessun prodotto in archivio. Creane uno per iniziare.' : 'Nessun risultato.'}
+          </p>
+        ) : (
+          <ul className="divide-y divide-divider">
+            {rows.map((product) => {
+              const threshold = product.reorderLevel;
+              const low = threshold > 0 && product.stock <= threshold;
+              const isExpanded = expandedId === product.id;
+
+              return (
+                <li key={product.id}>
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    className="row-toggle w-full text-left px-gutter-lg py-gutter-md hover:bg-background/60 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                    onClick={() => {
+                      setExpandedId(isExpanded ? null : product.id);
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-gutter-md">
+                      <div className="flex flex-col gap-gutter-xs min-w-0">
+                        <div className="flex items-center gap-gutter-sm flex-wrap">
+                          <span className="font-mono text-mono-sm text-on-surface-muted tabular-nums">
+                            {product.sku}
+                          </span>
+                          <span className="font-label text-label-sm text-on-surface-muted">
+                            {PRODUCT_FORM_LABELS[product.form]}
+                          </span>
+                          {product.prescriptionRequired && (
+                            <span
+                              className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent text-on-accent"
+                              title="Richiede ricetta"
+                            >
+                              <span className="font-label text-label-sm font-medium">Rx</span>
+                            </span>
+                          )}
+                        </div>
+                        <span className="font-body text-body-md font-medium text-on-surface">
+                          {product.name}
+                          {product.strength !== null && ` ${product.strength}`}
+                        </span>
+                        <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+                          {`Prossima scadenza: ${formatDate(product.nextExpiry)}`}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-gutter-sm shrink-0 pt-1">
+                        <div className="text-right">
+                          <span
+                            className={`font-body text-body-md font-semibold tabular-nums ${low ? 'text-on-critical' : 'text-on-surface'}`}
+                          >
+                            {product.stock}
+                          </span>
+                          <span className="block font-label text-label-sm text-on-surface-muted">
+                            {threshold > 0 ? `/ ${String(threshold)}` : 'in giacenza'}
+                          </span>
+                        </div>
+                        {isExpanded ? (
+                          <ChevronUpIcon className="text-on-surface-muted" size={20} />
+                        ) : (
+                          <ChevronDownIcon className="text-on-surface-muted" size={20} />
+                        )}
+                      </div>
+                    </div>
+                  </button>
+
+                  {isExpanded && (
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-gutter-sm px-gutter-lg pt-gutter-md">
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center min-h-[40px] px-3 py-1.5 rounded-md border border-outline bg-surface text-on-surface hover:bg-background"
+                          onClick={() => {
+                            setEditing({ kind: 'existing', product });
+                          }}
+                        >
+                          Modifica
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center min-h-[40px] px-3 py-1.5 rounded-md border border-outline bg-surface text-on-critical hover:bg-critical"
+                          onClick={() => {
+                            void handleDelete(product);
+                          }}
+                        >
+                          Elimina
+                        </button>
+                        <button
+                          type="button"
+                          className="inline-flex items-center justify-center min-h-[40px] px-3 py-1.5 rounded-md text-primary hover:bg-accent/30"
+                          onClick={() => {
+                            onOpenDetail(product);
+                          }}
+                        >
+                          Bugiardino e domande
+                        </button>
+                      </div>
+                      <BatchPanel product={product} onChanged={() => {}} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {editing !== null && (
         <div
@@ -211,10 +257,7 @@ export function InventoryView() {
           }}
         >
           <div
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={editing.kind === 'new' ? 'Nuovo prodotto' : 'Modifica prodotto'}
+            className="contents"
             onClick={(event) => {
               event.stopPropagation();
             }}
@@ -225,7 +268,6 @@ export function InventoryView() {
               initialSku={editing.kind === 'new' ? editing.sku : undefined}
               onSaved={() => {
                 setEditing(null);
-                products.reload();
               }}
               onCancel={() => {
                 setEditing(null);

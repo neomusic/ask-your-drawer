@@ -1,49 +1,118 @@
 /*
  * L'add-on è servito in un iframe di ingress: le variabili di tema di Home
- * Assistant non arrivano qui. Il foglio di stile è quindi autonomo e segue
- * la preferenza chiaro/scuro del sistema.
+ * Assistant non arrivano qui. Il foglio di stile è quindi autonomo.
+ *
+ * Un solo tema (non più chiaro/scuro in base al sistema): il design
+ * aggiornato su Stitch definisce un'unica palette scura, quindi
+ * `color-scheme` è fissato a `dark` e non esiste più un blocco
+ * `@media (prefers-color-scheme: dark)`.
  */
 
+@import 'tailwindcss';
+
+/*
+ * Nomi dei token Tailwind identici a quelli usati nelle schermate generate
+ * da Stitch (bg-surface, text-on-surface-muted, rounded-lg, gap-gutter-md,
+ * ...), cosi' il loro markup si incolla pressoche' invariato. Ogni colore
+ * punta a una custom property qui sotto.
+ */
+@theme {
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-on-surface: var(--text);
+  --color-on-surface-muted: var(--text-muted);
+  --color-primary: var(--accent);
+  --color-on-primary: var(--on-primary);
+  --color-primary-hover: var(--accent-strong);
+  --color-accent: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-outline: var(--border);
+  --color-divider: var(--border-subtle);
+  --color-success: var(--success-bg);
+  --color-on-success: var(--success);
+  --color-warning: var(--warn-bg);
+  --color-on-warning: var(--warn);
+  --color-critical: var(--danger-bg);
+  --color-on-critical: var(--danger);
+  --color-scrim: var(--scrim);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 12px;
+  --spacing-gutter-lg: 16px;
+  --spacing-gutter-xl: 24px;
+  --spacing-section: 32px;
+  --spacing-page-margin: 16px;
+
+  /* Niente Google Fonts: stesso fallback gia' in uso per Inter nel resto del file. */
+  --font-headline: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 34px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--font-weight: 600;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-label-md: 14px;
+  --text-label-md--line-height: 20px;
+  --text-label-md--letter-spacing: 0.5px;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.25px;
+  --text-label-sm--font-weight: 500;
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 500;
+
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 200ms;
+  --duration-surface-exit: 150ms;
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
 :root {
-  --accent: #3d6551;
-  --accent-strong: #315443;
-  --accent-soft: #b8c9b5;
-  --bg: #f5efe3;
-  --surface: #fffcf6;
-  --surface-alt: #f5efe3;
-  --border: #728573;
-  --border-subtle: #d9ded1;
-  --text: #263a30;
-  --text-muted: #506358;
-  --danger: #632b3b;
-  --danger-bg: #f6e5e8;
-  --warn: #78521d;
-  --warn-bg: #fbeccf;
+  --accent: #8ab59d; /* primary */
+  --accent-strong: #a5d0b8; /* primary-hover */
+  --accent-soft: #b8c9b5; /* accent: pillola Rx, tab selezionato */
+  --bg: #101f17; /* background */
+  --surface: #21342b; /* surface */
+  --surface-alt: #101f17; /* = bg */
+  --border: #667c70; /* outline */
+  --border-subtle: #374b41; /* divider */
+  --text: #ebf3eb; /* on-surface */
+  --text-muted: #9ab0a3; /* on-surface-muted */
+  --danger: #ffd9e0; /* on-critical (testo) */
+  --danger-bg: #531e2e; /* critical (sfondo) */
+  --warn: #f1bd7e; /* on-warning (testo) */
+  --warn-bg: #462a00; /* warning (sfondo) */
+  --success: #a5d0b8; /* on-success (testo) */
+  --success-bg: #0d3726; /* success (sfondo) */
+  /* primary e accent sono ora chiari: il testo sopra non puo' piu' essere
+     dedotto da --surface/--text (coincidenza vera nella palette precedente,
+     non in questa), serve un valore dedicato per ciascuno. */
+  --on-primary: #0d3726;
+  --on-accent: #101f17;
+  /* Sfondo di scrim per overlay di modali e viewfinder dello scanner. */
+  --scrim: #0b1f16;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-pill: 9999px;
 
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #2dd4bf;
-    --accent-strong: #5eead4;
-    --bg: #14191f;
-    --surface: #1b222a;
-    --surface-alt: #222b34;
-    --border: #2f3a45;
-    --text: #e7ecf1;
-    --text-muted: #9aa7b4;
-    --danger: #ff8d85;
-    --danger-bg: #3a1f1f;
-    --warn: #f0c36b;
-    --warn-bg: #3a2f17;
-    --border-subtle: #2f3a45;
-    --accent-soft: #1b222a;
-  }
+  color-scheme: dark;
 }
 
 * {
@@ -457,7 +526,7 @@ input[type='search'].input {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgb(0 0 0 / 45%);
+  background: color-mix(in srgb, var(--scrim) 75%, transparent);
   overflow-y: auto;
 }
 

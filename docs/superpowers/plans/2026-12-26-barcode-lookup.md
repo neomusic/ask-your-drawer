@@ -679,13 +679,22 @@ Sostituire l'intera funzione:
 ```
 con:
 ```typescript
+  // Scansionare un secondo codice prima che il primo finisca di risolversi
+  // (listProducts/lookupBarcode sono vere richieste di rete) non deve far sì
+  // che l'esito della scansione più vecchia sovrascriva quello della più
+  // recente: ogni chiamata controlla di essere ancora quella corrente prima
+  // di toccare lo stato.
+  const scanSeqRef = useRef(0);
+
   /** Codice letto dalla fotocamera o digitato manualmente nel modale di scan. */
   async function handleScanned(rawCode: string): Promise<void> {
+    const seq = ++scanSeqRef.current;
     setScanning(false);
     setActionError(null);
 
     try {
       const matches = await api.listProducts(rawCode);
+      if (seq !== scanSeqRef.current) return;
       // L'endpoint fa substring match su sku/nome: il filtro esatto va fatto qui.
       const existing = matches.find((product) => product.sku === rawCode);
 
@@ -702,6 +711,7 @@ con:
       // defaultValues si calcolano una sola volta, al mount).
       setLookingUp(true);
       const lookup = await api.lookupBarcode(rawCode);
+      if (seq !== scanSeqRef.current) return;
       setEditing({
         kind: 'new',
         prefill:
@@ -710,12 +720,22 @@ con:
             : { sku: rawCode, lookupMiss: true },
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : String(error));
+      if (seq === scanSeqRef.current) {
+        setActionError(error instanceof Error ? error.message : String(error));
+      }
     } finally {
-      setLookingUp(false);
+      if (seq === scanSeqRef.current) {
+        setLookingUp(false);
+      }
     }
   }
 ```
+(`scanSeqRef`/`useRef` aggiunti dopo revisione: senza, una seconda scansione
+avviata durante l'attesa di rete della prima — es. un doppio tap sull'icona
+scan — poteva far sì che la risposta più vecchia arrivasse per ultima e
+sovrascrivesse lo stato della scansione più recente, perdendo in silenzio
+quanto digitato nel form nel frattempo aperto. Richiede `import { ... useRef
+... } from 'react';` nell'import già esistente in cima al file.)
 
 - [ ] **Step 4: Aggiornare il pulsante "Nuovo prodotto"**
 

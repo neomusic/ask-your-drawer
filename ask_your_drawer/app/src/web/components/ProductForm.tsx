@@ -4,11 +4,21 @@ import { PRODUCT_FORMS, PRODUCT_FORM_LABELS } from '../../shared/api';
 import { CloseIcon } from '../icons';
 import { useCreateProduct, useUpdateProduct } from '../queries';
 
+export interface ProductPrefill {
+  sku?: string;
+  name?: string;
+  manufacturer?: string;
+  form?: Form;
+  strength?: string;
+  /** true solo se è stato tentato un lookup da barcode e non ha trovato nulla. */
+  lookupMiss?: boolean;
+}
+
 interface Props {
   /** `null` per creare un nuovo prodotto. */
   product: Product | null;
-  /** SKU da precompilare alla creazione, es. dopo una scansione senza prodotto corrispondente. */
-  initialSku?: string;
+  /** Dati da precompilare alla creazione, es. dopo una scansione (con o senza lookup riuscito). */
+  prefill?: ProductPrefill;
   onSaved: () => void;
   onCancel: () => void;
 }
@@ -24,14 +34,14 @@ interface FormState {
   notes: string;
 }
 
-function initialState(product: Product | null, initialSku?: string): FormState {
+function initialState(product: Product | null, prefill?: ProductPrefill): FormState {
   if (product === null) {
     return {
-      sku: initialSku ?? '',
-      name: '',
-      form: 'other',
-      strength: '',
-      manufacturer: '',
+      sku: prefill?.sku ?? '',
+      name: prefill?.name ?? '',
+      form: prefill?.form ?? 'other',
+      strength: prefill?.strength ?? '',
+      manufacturer: prefill?.manufacturer ?? '',
       prescriptionRequired: false,
       reorderLevel: '0',
       notes: '',
@@ -58,12 +68,12 @@ function emptyToNull(value: string): string | null {
 const inputClassName =
   'w-full min-h-[44px] px-3.5 py-2.5 rounded-md bg-surface text-on-surface placeholder:text-on-surface-muted border border-outline focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none font-body text-body-md';
 
-export function ProductForm({ product, initialSku, onSaved, onCancel }: Props) {
+export function ProductForm({ product, prefill, onSaved, onCancel }: Props) {
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
 
   const form = useForm({
-    defaultValues: initialState(product, initialSku),
+    defaultValues: initialState(product, prefill),
     onSubmit: async ({ value }) => {
       const payload: ProductInput = {
         sku: value.sku.trim(),
@@ -118,6 +128,12 @@ export function ProductForm({ product, initialSku, onSaved, onCancel }: Props) {
       >
         {error !== null && error !== undefined && (
           <p className="notice notice-error">{error.message}</p>
+        )}
+
+        {prefill?.lookupMiss === true && (
+          <p className="font-label text-label-sm text-on-surface-muted">
+            Nessuna corrispondenza trovata per questo codice: compila i campi manualmente.
+          </p>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">

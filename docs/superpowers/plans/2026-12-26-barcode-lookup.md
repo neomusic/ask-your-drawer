@@ -270,33 +270,41 @@ export async function fetchBarcodeMatch(code: string, apiKey: string): Promise<M
     controller.abort();
   }, 5000);
 
-  let response: Response;
+  // Il timeout copre l'intera operazione (header + lettura del body), non
+  // solo l'arrivo degli header: fetch() si risolve appena arrivano gli
+  // header, ma un server che poi si blocca a metà body lascerebbe
+  // response.json() in attesa per sempre senza questo try/finally esterno.
   try {
-    response = await fetch(url, {
-      headers: { authorization: `Bearer ${apiKey}` },
-      signal: controller.signal,
-    });
-  } catch (error) {
-    log.warn(`Lookup barcode Medifontis: errore di rete/timeout (${describeError(error)})`);
-    return null;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: { authorization: `Bearer ${apiKey}` },
+        signal: controller.signal,
+      });
+    } catch (error) {
+      log.warn(`Lookup barcode Medifontis: errore di rete/timeout (${describeError(error)})`);
+      return null;
+    }
+
+    if (!response.ok) {
+      log.warn(`Lookup barcode Medifontis: HTTP ${String(response.status)}`);
+      return null;
+    }
+
+    try {
+      const payload: unknown = await response.json();
+      return parseFirstMatch(payload);
+    } catch (error) {
+      log.warn(`Lookup barcode Medifontis: risposta non interpretabile (${describeError(error)})`);
+      return null;
+    }
   } finally {
     clearTimeout(timeout);
   }
-
-  if (!response.ok) {
-    log.warn(`Lookup barcode Medifontis: HTTP ${String(response.status)}`);
-    return null;
-  }
-
-  try {
-    const payload: unknown = await response.json();
-    return parseFirstMatch(payload);
-  } catch (error) {
-    log.warn(`Lookup barcode Medifontis: risposta non interpretabile (${describeError(error)})`);
-    return null;
-  }
 }
 ```
+
+**Nota (aggiunta dopo revisione):** la prima versione di questo codice copriva con il timeout solo l'arrivo degli header (`clearTimeout` era in un `finally` attaccato al solo `fetch()`), lasciando `response.json()` senza alcuna protezione in caso di body che si blocca a metà streaming — una revisione indipendente l'ha trovato e la versione sopra (un unico `try`/`finally` esterno che avvolge entrambi i passaggi) è quella corretta, verificata anche empiricamente contro un server locale che blocca il body dopo gli header.
 
 - [ ] **Step 2: Typecheck**
 

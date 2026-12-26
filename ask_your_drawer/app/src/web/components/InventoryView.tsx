@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { Product } from '../../shared/api';
 import { PRODUCT_FORM_LABELS } from '../../shared/api';
 import { api } from '../api';
@@ -28,6 +28,12 @@ export function InventoryView({ onOpenDetail }: Props) {
 
   const products = useProducts(query);
   const deleteProduct = useDeleteProduct();
+  // Scansionare un secondo codice prima che il primo finisca di risolversi
+  // (listProducts/lookupBarcode sono vere richieste di rete) non deve far sì
+  // che l'esito della scansione più vecchia sovrascriva quello della più
+  // recente: ogni chiamata controlla di essere ancora quella corrente prima
+  // di toccare lo stato.
+  const scanSeqRef = useRef(0);
 
   // Evita una richiesta per ogni tasto premuto.
   useEffect(() => {
@@ -54,11 +60,13 @@ export function InventoryView({ onOpenDetail }: Props) {
 
   /** Codice letto dalla fotocamera o digitato manualmente nel modale di scan. */
   async function handleScanned(rawCode: string): Promise<void> {
+    const seq = ++scanSeqRef.current;
     setScanning(false);
     setActionError(null);
 
     try {
       const matches = await api.listProducts(rawCode);
+      if (seq !== scanSeqRef.current) return;
       // L'endpoint fa substring match su sku/nome: il filtro esatto va fatto qui.
       const existing = matches.find((product) => product.sku === rawCode);
 
@@ -75,6 +83,7 @@ export function InventoryView({ onOpenDetail }: Props) {
       // defaultValues si calcolano una sola volta, al mount).
       setLookingUp(true);
       const lookup = await api.lookupBarcode(rawCode);
+      if (seq !== scanSeqRef.current) return;
       setEditing({
         kind: 'new',
         prefill:
@@ -83,9 +92,13 @@ export function InventoryView({ onOpenDetail }: Props) {
             : { sku: rawCode, lookupMiss: true },
       });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : String(error));
+      if (seq === scanSeqRef.current) {
+        setActionError(error instanceof Error ? error.message : String(error));
+      }
     } finally {
-      setLookingUp(false);
+      if (seq === scanSeqRef.current) {
+        setLookingUp(false);
+      }
     }
   }
 

@@ -293,7 +293,11 @@ export async function fetchBarcodeMatch(code: string, apiKey: string): Promise<M
 
     try {
       const payload: unknown = await response.json();
-      return parseFirstMatch(payload);
+      const match = parseFirstMatch(payload);
+      if (match === null) {
+        log.debug(`Lookup barcode Medifontis: nessun risultato utilizzabile per il codice "${code}"`);
+      }
+      return match;
     } catch (error) {
       log.warn(`Lookup barcode Medifontis: risposta non interpretabile (${describeError(error)})`);
       return null;

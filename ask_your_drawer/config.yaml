@@ -1,6 +1,6 @@
 ---
 name: Ask Your Drawer
-version: "0.2.0"
+version: "0.3.0"
 slug: ask_your_drawer
 description: >-
   Gestione prodotti, scorte e scadenze con interfaccia React e database SQLite

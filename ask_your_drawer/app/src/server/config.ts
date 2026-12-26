@@ -52,6 +52,7 @@ export const config = {
   logLevel: process.env.LOG_LEVEL ?? 'info',
   expiryWarningDays: readInt(process.env.EXPIRY_WARNING_DAYS, 60),
   lowStockThreshold: readInt(process.env.LOW_STOCK_THRESHOLD, 10),
+  medifontisApiKey: (process.env.MEDIFONTIS_API_KEY ?? '').trim(),
   ingressOnly: readBool(process.env.INGRESS_ONLY, false),
   webRoot,
   hasWebBuild: existsSync(resolve(webRoot, 'index.html')),

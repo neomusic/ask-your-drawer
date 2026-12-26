@@ -46,8 +46,10 @@ options:
   log_level: info
   expiry_warning_days: 60
   low_stock_threshold: 10
+  medifontis_api_key: ""
 
 schema:
   log_level: list(trace|debug|info|notice|warning|error|fatal)
   expiry_warning_days: int(1,730)
   low_stock_threshold: int(0,1000000)
+  medifontis_api_key: password

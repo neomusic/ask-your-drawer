@@ -8,6 +8,7 @@ set -e
 export LOG_LEVEL="$(bashio::config 'log_level')"
 export EXPIRY_WARNING_DAYS="$(bashio::config 'expiry_warning_days')"
 export LOW_STOCK_THRESHOLD="$(bashio::config 'low_stock_threshold')"
+export MEDIFONTIS_API_KEY="$(bashio::config 'medifontis_api_key')"
 
 # /data è la cartella persistente montata dal Supervisor: ci vive il database.
 export DATA_DIR="/data"

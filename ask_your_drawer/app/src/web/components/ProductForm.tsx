@@ -130,7 +130,7 @@ export function ProductForm({ product, prefill, onSaved, onCancel }: Props) {
           <p className="notice notice-error">{error.message}</p>
         )}
 
-        {prefill?.lookupMiss === true && (
+        {product === null && prefill?.lookupMiss === true && (
           <p className="font-label text-label-sm text-on-surface-muted">
             Nessuna corrispondenza trovata per questo codice: compila i campi manualmente.
           </p>

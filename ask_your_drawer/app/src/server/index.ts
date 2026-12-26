@@ -7,6 +7,7 @@ import { createDatabase } from './db/index.js';
 import { ingressBaseHref, normalizeIp } from './lib/ingress.js';
 import { describeError, log, setLogLevel } from './logger.js';
 import { registerAlertRoutes } from './routes/alerts.js';
+import { registerBarcodeRoutes } from './routes/barcode.js';
 import { registerBatchRoutes } from './routes/batches.js';
 import { registerDiagnosticsRoutes } from './routes/diagnostics.js';
 import { registerProductRoutes } from './routes/products.js';
@@ -106,6 +107,7 @@ if (config.hasWebAssets) {
 await app.register(
   async (api) => {
     registerSystemRoutes(api);
+    registerBarcodeRoutes(api);
     registerProductRoutes(api, db);
     registerBatchRoutes(api, db);
     registerAlertRoutes(api, db);

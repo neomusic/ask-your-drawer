@@ -126,3 +126,11 @@ export interface SystemInfo {
 export interface ApiErrorBody {
   error: string;
 }
+
+export interface BarcodeLookupResult {
+  found: boolean;
+  name?: string;
+  manufacturer?: string;
+  form?: ProductForm;
+  strength?: string;
+}

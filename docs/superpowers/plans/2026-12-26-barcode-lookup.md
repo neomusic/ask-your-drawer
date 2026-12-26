@@ -12,18 +12,18 @@
 
 **Fuori perimetro:** bump della versione in `config.yaml` — nella storia del repo avviene al momento della pubblicazione dell'immagine Docker, non ad ogni commit di feature (es. il commit che ha introdotto lo scanner barcode stesso non l'ha toccato); lo fa l'utente quando pubblica.
 
-**Convenzione sui comandi:** ogni comando bash in questo piano assume come directory di partenza la root del repository (`ask-your-drawer/ask_your_drawer/`, quella con `config.yaml` e `run.sh`). I comandi che operano dentro `app/` usano una subshell `(cd app && ...)`: non cambiano la cwd del chiamante, quindi il comando successivo (es. un `git add` con path tipo `app/src/...`) resta sempre valido senza bisogno di un `cd` di ritorno.
+**Convenzione sui comandi:** ogni comando bash in questo piano assume come directory di partenza la root del repository git, `/Users/giuseppearemare/dev/ask-your-drawer` (quella con `.git`, `docs/`, e la sottocartella `ask_your_drawer/`). L'add-on vero e proprio — `config.yaml`, `run.sh`, e il progetto Node in `app/` — vive dentro `ask_your_drawer/`: tutti i path nel piano sono quindi scritti come `ask_your_drawer/config.yaml`, `ask_your_drawer/run.sh`, `ask_your_drawer/app/...`. I comandi che operano dentro `ask_your_drawer/app/` usano una subshell `(cd ask_your_drawer/app && ...)`: non cambiano la cwd del chiamante, quindi il comando successivo (es. un `git add` con path tipo `ask_your_drawer/app/src/...`) resta sempre valido senza bisogno di un `cd` di ritorno.
 
 ---
 
 ### Task 1: Tipo condiviso `BarcodeLookupResult`
 
 **Files:**
-- Modify: `app/src/shared/api.ts` (fine del file)
+- Modify: `ask_your_drawer/app/src/shared/api.ts` (fine del file)
 
 - [ ] **Step 1: Aggiungere il tipo**
 
-In fondo a `app/src/shared/api.ts`, dopo `ApiErrorBody`, aggiungere:
+In fondo a `ask_your_drawer/app/src/shared/api.ts`, dopo `ApiErrorBody`, aggiungere:
 
 ```typescript
 export interface BarcodeLookupResult {
@@ -38,14 +38,14 @@ export interface BarcodeLookupResult {
 - [ ] **Step 2: Verifica**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore (il tipo non è ancora usato da nessuno, ma deve compilare).
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add app/src/shared/api.ts
+git add ask_your_drawer/app/src/shared/api.ts
 git commit -m "feat: aggiungi il tipo BarcodeLookupResult"
 ```
 
@@ -54,13 +54,13 @@ git commit -m "feat: aggiungi il tipo BarcodeLookupResult"
 ### Task 2: Opzione add-on e configurazione server
 
 **Files:**
-- Modify: `config.yaml`
-- Modify: `run.sh`
-- Modify: `app/src/server/config.ts`
+- Modify: `ask_your_drawer/config.yaml`
+- Modify: `ask_your_drawer/run.sh`
+- Modify: `ask_your_drawer/app/src/server/config.ts`
 
 - [ ] **Step 1: Aggiungere l'opzione in `config.yaml`**
 
-In `config.yaml`, dentro `options:` aggiungere una riga (dopo `low_stock_threshold: 10`):
+In `ask_your_drawer/config.yaml`, dentro `options:` aggiungere una riga (dopo `low_stock_threshold: 10`):
 
 ```yaml
 options:
@@ -82,7 +82,7 @@ schema:
 
 - [ ] **Step 2: Esportare la variabile d'ambiente in `run.sh`**
 
-In `run.sh`, dopo la riga `export LOW_STOCK_THRESHOLD="$(bashio::config 'low_stock_threshold')"`, aggiungere:
+In `ask_your_drawer/run.sh`, dopo la riga `export LOW_STOCK_THRESHOLD="$(bashio::config 'low_stock_threshold')"`, aggiungere:
 
 ```bash
 export MEDIFONTIS_API_KEY="$(bashio::config 'medifontis_api_key')"
@@ -90,7 +90,7 @@ export MEDIFONTIS_API_KEY="$(bashio::config 'medifontis_api_key')"
 
 - [ ] **Step 3: Leggerla in `config.ts`**
 
-In `app/src/server/config.ts`, nell'oggetto `config` (dopo la riga `lowStockThreshold: readInt(process.env.LOW_STOCK_THRESHOLD, 10),`), aggiungere:
+In `ask_your_drawer/app/src/server/config.ts`, nell'oggetto `config` (dopo la riga `lowStockThreshold: readInt(process.env.LOW_STOCK_THRESHOLD, 10),`), aggiungere:
 
 ```typescript
   medifontisApiKey: (process.env.MEDIFONTIS_API_KEY ?? '').trim(),
@@ -99,19 +99,19 @@ In `app/src/server/config.ts`, nell'oggetto `config` (dopo la riga `lowStockThre
 - [ ] **Step 4: Verifica**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore.
 
 ```bash
-grep -n "medifontis" config.yaml run.sh app/src/server/config.ts
+grep -n "medifontis" ask_your_drawer/config.yaml ask_your_drawer/run.sh ask_your_drawer/app/src/server/config.ts
 ```
 Expected: 3 righe (una per file), nessun refuso.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add config.yaml run.sh app/src/server/config.ts
+git add ask_your_drawer/config.yaml ask_your_drawer/run.sh ask_your_drawer/app/src/server/config.ts
 git commit -m "feat: aggiungi l'opzione medifontis_api_key per il lookup barcode"
 ```
 
@@ -120,7 +120,7 @@ git commit -m "feat: aggiungi l'opzione medifontis_api_key per il lookup barcode
 ### Task 3: Mapping campi farmaceutici (forma, dosaggio)
 
 **Files:**
-- Create: `app/src/server/lib/drugFieldMapping.ts`
+- Create: `ask_your_drawer/app/src/server/lib/drugFieldMapping.ts`
 
 - [ ] **Step 1: Scrivere il modulo**
 
@@ -168,7 +168,7 @@ export function extractStrength(name: string): string | undefined {
 - [ ] **Step 2: Verifica manuale con casi reali**
 
 ```bash
-(cd app && npx tsx --eval "
+(cd ask_your_drawer/app && npx tsx --eval "
 import { mapPharmaceuticalForm, extractStrength } from './src/server/lib/drugFieldMapping.ts';
 console.log(mapPharmaceuticalForm('Sciroppo'));
 console.log(mapPharmaceuticalForm('Soluzione iniettabile'));
@@ -194,14 +194,14 @@ L'ultimo è `undefined` perché ci sono due occorrenze (ambiguo), non una.
 - [ ] **Step 3: Typecheck**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add app/src/server/lib/drugFieldMapping.ts
+git add ask_your_drawer/app/src/server/lib/drugFieldMapping.ts
 git commit -m "feat: aggiungi il mapping best-effort forma/dosaggio da testo libero"
 ```
 
@@ -210,7 +210,7 @@ git commit -m "feat: aggiungi il mapping best-effort forma/dosaggio da testo lib
 ### Task 4: Client HTTP verso Medifontis
 
 **Files:**
-- Create: `app/src/server/lib/medifontisClient.ts`
+- Create: `ask_your_drawer/app/src/server/lib/medifontisClient.ts`
 
 - [ ] **Step 1: Scrivere il modulo**
 
@@ -301,7 +301,7 @@ export async function fetchBarcodeMatch(code: string, apiKey: string): Promise<M
 - [ ] **Step 2: Typecheck**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore.
 
@@ -310,7 +310,7 @@ Expected: nessun errore.
 Se hai già una chiave Medifontis (vedi Task 2), puoi verificare subito il client isolato:
 
 ```bash
-(cd app && MEDIFONTIS_API_KEY="la-tua-chiave" npx tsx --eval "
+(cd ask_your_drawer/app && MEDIFONTIS_API_KEY="la-tua-chiave" npx tsx --eval "
 import { fetchBarcodeMatch } from './src/server/lib/medifontisClient.ts';
 const result = await fetchBarcodeMatch('8004283144545', process.env.MEDIFONTIS_API_KEY ?? '');
 console.log(result);
@@ -321,7 +321,7 @@ Expected: `{ name: '...', manufacturer: '...', formText: '...' }` se il codice �
 - [ ] **Step 4: Commit**
 
 ```bash
-git add app/src/server/lib/medifontisClient.ts
+git add ask_your_drawer/app/src/server/lib/medifontisClient.ts
 git commit -m "feat: aggiungi il client HTTP verso Medifontis per il lookup barcode"
 ```
 
@@ -330,8 +330,8 @@ git commit -m "feat: aggiungi il client HTTP verso Medifontis per il lookup barc
 ### Task 5: Rotta `/api/barcode-lookup`
 
 **Files:**
-- Create: `app/src/server/routes/barcode.ts`
-- Modify: `app/src/server/index.ts:1-13` (import) e la sezione `await app.register(...)` (registrazione)
+- Create: `ask_your_drawer/app/src/server/routes/barcode.ts`
+- Modify: `ask_your_drawer/app/src/server/index.ts:1-13` (import) e la sezione `await app.register(...)` (registrazione)
 
 - [ ] **Step 1: Scrivere la rotta**
 
@@ -384,7 +384,7 @@ export function registerBarcodeRoutes(app: FastifyInstance): void {
 
 - [ ] **Step 2: Registrare la rotta in `index.ts`**
 
-In `app/src/server/index.ts`, aggiungere l'import insieme agli altri (ordine alfabetico come i vicini):
+In `ask_your_drawer/app/src/server/index.ts`, aggiungere l'import insieme agli altri (ordine alfabetico come i vicini):
 
 ```typescript
 import { registerAlertRoutes } from './routes/alerts.js';
@@ -403,7 +403,7 @@ E dentro il blocco `await app.register(async (api) => { ... }, { prefix: '/api' 
 - [ ] **Step 3: Typecheck**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore.
 
@@ -411,7 +411,7 @@ Expected: nessun errore.
 
 Avviare il server di sviluppo (resta in primo piano: eseguirlo in un terminale dedicato):
 ```bash
-cd app && npm run dev:server
+cd ask_your_drawer/app && npm run dev:server
 ```
 In un altro terminale, senza chiave configurata:
 ```bash
@@ -421,7 +421,7 @@ Expected: `{"found":false}` e nel log del server una riga `[WARN] Lookup barcode
 
 Poi, se hai una chiave Medifontis, fermare il server (Ctrl+C), riavviarlo con la chiave:
 ```bash
-cd app && MEDIFONTIS_API_KEY="la-tua-chiave" npm run dev:server
+cd ask_your_drawer/app && MEDIFONTIS_API_KEY="la-tua-chiave" npm run dev:server
 ```
 E ripetere:
 ```bash
@@ -432,7 +432,7 @@ Expected: `{"found":true,"name":"...", ...}` se il codice è in banca dati.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/src/server/routes/barcode.ts app/src/server/index.ts
+git add ask_your_drawer/app/src/server/routes/barcode.ts ask_your_drawer/app/src/server/index.ts
 git commit -m "feat: aggiungi la rotta GET /api/barcode-lookup"
 ```
 
@@ -441,11 +441,11 @@ git commit -m "feat: aggiungi la rotta GET /api/barcode-lookup"
 ### Task 6: Funzione client frontend
 
 **Files:**
-- Modify: `app/src/web/api.ts`
+- Modify: `ask_your_drawer/app/src/web/api.ts`
 
 - [ ] **Step 1: Aggiungere l'import del tipo**
 
-In cima a `app/src/web/api.ts`, nell'import da `'../shared/api'`, aggiungere `BarcodeLookupResult`:
+In cima a `ask_your_drawer/app/src/web/api.ts`, nell'import da `'../shared/api'`, aggiungere `BarcodeLookupResult`:
 
 ```typescript
 import type {
@@ -471,14 +471,14 @@ Nell'oggetto `api`, dopo `deleteBatch`, aggiungere:
 - [ ] **Step 3: Typecheck**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore.
 
 - [ ] **Step 4: Commit**
 
 ```bash
-git add app/src/web/api.ts
+git add ask_your_drawer/app/src/web/api.ts
 git commit -m "feat: aggiungi api.lookupBarcode lato frontend"
 ```
 
@@ -487,7 +487,7 @@ git commit -m "feat: aggiungi api.lookupBarcode lato frontend"
 ### Task 7: `ProductForm` — prop `prefill` al posto di `initialSku`
 
 **Files:**
-- Modify: `app/src/web/components/ProductForm.tsx:1-66` (tipi, props, `initialState`) e l'area del campo SKU
+- Modify: `ask_your_drawer/app/src/web/components/ProductForm.tsx:1-66` (tipi, props, `initialState`) e l'area del campo SKU
 
 - [ ] **Step 1: Sostituire la prop `initialSku` con `prefill`**
 
@@ -595,14 +595,14 @@ Subito dopo l'apertura di `<form ...>` e il blocco dell'errore (`{error !== null
 - [ ] **Step 5: Typecheck**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: **fallisce** a questo punto, perché `InventoryView.tsx` passa ancora `initialSku` (sistemato nel Task 8). Verificare che l'unico errore riportato sia in `InventoryView.tsx` relativo a `initialSku`/`sku` su `ProductForm`, non altri errori in `ProductForm.tsx`.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add app/src/web/components/ProductForm.tsx
+git add ask_your_drawer/app/src/web/components/ProductForm.tsx
 git commit -m "feat: ProductForm accetta un oggetto prefill invece del solo SKU"
 ```
 
@@ -611,7 +611,7 @@ git commit -m "feat: ProductForm accetta un oggetto prefill invece del solo SKU"
 ### Task 8: `InventoryView` — wiring completo
 
 **Files:**
-- Modify: `app/src/web/components/InventoryView.tsx`
+- Modify: `ask_your_drawer/app/src/web/components/InventoryView.tsx`
 
 - [ ] **Step 1: Importare il tipo `ProductPrefill`**
 
@@ -769,14 +769,14 @@ Dopo il blocco `{scanning && (...)}` (quello di `BarcodeScanView`), prima della 
 - [ ] **Step 7: Typecheck**
 
 ```bash
-(cd app && npm run typecheck)
+(cd ask_your_drawer/app && npm run typecheck)
 ```
 Expected: nessun errore (sistema anche l'errore atteso del Task 7 Step 5).
 
 - [ ] **Step 8: Build completa**
 
 ```bash
-(cd app && npm run build)
+(cd ask_your_drawer/app && npm run build)
 ```
 Expected: completa senza errori (sia `build:web` che `build:server`).
 
@@ -784,7 +784,7 @@ Expected: completa senza errori (sia `build:web` che `build:server`).
 
 Comando (resta in primo piano: eseguirlo in un terminale dedicato):
 ```bash
-cd app && npm run dev
+cd ask_your_drawer/app && npm run dev
 ```
 Aprire l'app nel browser, poi verificare questi 4 casi (tutti senza fotocamera: usare il campo manuale del modale di scan è sufficiente per testare questa parte, la fotocamera è già verificata dalla feature precedente):
 
@@ -796,7 +796,7 @@ Aprire l'app nel browser, poi verificare questi 4 casi (tutti senza fotocamera: 
 - [ ] **Step 10: Commit**
 
 ```bash
-git add app/src/web/components/InventoryView.tsx
+git add ask_your_drawer/app/src/web/components/InventoryView.tsx
 git commit -m "feat: collega il lookup barcode al flusso di scansione in InventoryView"
 ```
 
@@ -809,7 +809,7 @@ git commit -m "feat: collega il lookup barcode al flusso di scansione in Invento
 - [ ] **Step 1: Typecheck e build puliti**
 
 ```bash
-(cd app && npm run typecheck && npm run build)
+(cd ask_your_drawer/app && npm run typecheck && npm run build)
 ```
 Expected: entrambi puliti, nessun warning TypeScript.
 

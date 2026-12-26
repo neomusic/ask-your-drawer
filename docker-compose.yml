@@ -31,7 +31,13 @@ services:
       # `--build` per una dipendenza cambiata conterrebbe ancora moduli vecchi.
       - /app/node_modules
     environment:
-      HOST: '0.0.0.0'
+      # '::' (non '0.0.0.0') fa ascoltare Node in dual-stack IPv4+IPv6: in
+      # locale "localhost" si risolve spesso prima in ::1, e senza questo la
+      # porta 8099 risultava irraggiungibile dal browser (connection reset)
+      # pur essendo il container sano. Non tocca la produzione: li' questa
+      # variabile non e' impostata e resta il default '0.0.0.0' in config.ts,
+      # perche' il Supervisor di Home Assistant si connette via IPv4.
+      HOST: '::'
       PORT: '8099'
       # Il database di sviluppo finisce in ask_your_drawer/app/.data (bind-montato
       # sopra insieme al resto della cartella app), ignorato da git.

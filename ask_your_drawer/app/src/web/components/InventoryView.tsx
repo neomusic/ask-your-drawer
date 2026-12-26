@@ -6,12 +6,12 @@ import { formatDate } from '../format';
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon, ScanIcon, SearchIcon } from '../icons';
 import { useDeleteProduct, useProducts } from '../queries';
 import { BatchPanel } from './BatchPanel';
-import { ProductForm } from './ProductForm';
+import { ProductForm, type ProductPrefill } from './ProductForm';
 
 const BarcodeScanView = lazy(() => import('./BarcodeScanView'));
 
 /** `null` = modale chiusa. */
-type Editing = { kind: 'existing'; product: Product } | { kind: 'new'; sku?: string } | null;
+type Editing = { kind: 'existing'; product: Product } | { kind: 'new'; prefill: ProductPrefill } | null;
 
 interface Props {
   onOpenDetail: (product: Product) => void;
@@ -22,6 +22,7 @@ export function InventoryView({ onOpenDetail }: Props) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
   const [scanning, setScanning] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -65,11 +66,26 @@ export function InventoryView({ onOpenDetail }: Props) {
         setSearch(rawCode);
         setQuery(rawCode);
         setExpandedId(existing.id);
-      } else {
-        setEditing({ kind: 'new', sku: rawCode });
+        return;
       }
+
+      // Nessun prodotto locale con questo SKU: prova il lookup esterno prima
+      // di aprire il form, così i campi arrivano già compilati al mount
+      // invece di dover rimontare ProductForm quando risponde (i suoi
+      // defaultValues si calcolano una sola volta, al mount).
+      setLookingUp(true);
+      const lookup = await api.lookupBarcode(rawCode);
+      setEditing({
+        kind: 'new',
+        prefill:
+          lookup.found
+            ? { sku: rawCode, name: lookup.name, manufacturer: lookup.manufacturer, form: lookup.form, strength: lookup.strength }
+            : { sku: rawCode, lookupMiss: true },
+      });
     } catch (error) {
       setActionError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setLookingUp(false);
     }
   }
 
@@ -113,7 +129,7 @@ export function InventoryView({ onOpenDetail }: Props) {
           type="button"
           className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-md bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background transition-colors duration-state-change shrink-0"
           onClick={() => {
-            setEditing({ kind: 'new' });
+            setEditing({ kind: 'new', prefill: {} });
           }}
         >
           <PlusIcon size={20} />
@@ -263,9 +279,9 @@ export function InventoryView({ onOpenDetail }: Props) {
             }}
           >
             <ProductForm
-              key={editing.kind === 'new' ? (editing.sku ?? 'new') : editing.product.id}
+              key={editing.kind === 'new' ? (editing.prefill.sku ?? 'new') : editing.product.id}
               product={editing.kind === 'existing' ? editing.product : null}
-              initialSku={editing.kind === 'new' ? editing.sku : undefined}
+              prefill={editing.kind === 'new' ? editing.prefill : undefined}
               onSaved={() => {
                 setEditing(null);
               }}
@@ -288,6 +304,14 @@ export function InventoryView({ onOpenDetail }: Props) {
             }}
           />
         </Suspense>
+      )}
+
+      {lookingUp && (
+        <div className="fixed inset-0 bg-scrim/75 flex items-center justify-center p-gutter-md z-20" role="presentation">
+          <div className="w-full max-w-sm bg-surface border border-divider rounded-lg p-gutter-xl flex flex-col items-center gap-gutter-md">
+            <p className="font-body text-body-md text-on-surface text-center">Sto cercando il prodotto…</p>
+          </div>
+        </div>
       )}
     </section>
   );

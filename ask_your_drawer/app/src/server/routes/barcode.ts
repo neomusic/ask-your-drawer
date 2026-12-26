@@ -5,6 +5,8 @@ import { extractStrength, mapPharmaceuticalForm } from '../lib/drugFieldMapping.
 import { fetchBarcodeMatch } from '../lib/medifontisClient.js';
 import { log } from '../logger.js';
 
+// La chiave non cambia a runtime: un solo avviso all'avvio basta, non serve
+// loggare ad ogni richiesta finché resta non configurata.
 let warnedMissingKey = false;
 
 export function registerBarcodeRoutes(app: FastifyInstance): void {

@@ -5,19 +5,24 @@
  */
 
 :root {
-  --accent: #0d9488;
-  --accent-strong: #0f766e;
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-alt: #f1f3f6;
-  --border: #dfe3e8;
-  --text: #16202a;
-  --text-muted: #65727f;
-  --danger: #b4232a;
-  --danger-bg: #fdeceb;
-  --warn: #8a5a00;
-  --warn-bg: #fdf3dc;
-  --radius: 10px;
+  --accent: #3d6551;
+  --accent-strong: #315443;
+  --accent-soft: #b8c9b5;
+  --bg: #f5efe3;
+  --surface: #fffcf6;
+  --surface-alt: #f5efe3;
+  --border: #728573;
+  --border-subtle: #d9ded1;
+  --text: #263a30;
+  --text-muted: #506358;
+  --danger: #632b3b;
+  --danger-bg: #f6e5e8;
+  --warn: #78521d;
+  --warn-bg: #fbeccf;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 9999px;
 
   color-scheme: light dark;
 }
@@ -36,6 +41,8 @@
     --danger-bg: #3a1f1f;
     --warn: #f0c36b;
     --warn-bg: #3a2f17;
+    --border-subtle: #2f3a45;
+    --accent-soft: #1b222a;
   }
 }
 
@@ -48,13 +55,13 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family:
+    Inter,
     system-ui,
     -apple-system,
-    'Segoe UI',
-    Roboto,
+    BlinkMacSystemFont,
     sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 h1,
@@ -65,16 +72,22 @@ h3 {
 }
 
 h1 {
-  font-size: 1.15rem;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
 }
 
 h2 {
-  font-size: 1rem;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
 h3 {
-  font-size: 0.95rem;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 500;
 }
 
 .app {
@@ -91,7 +104,7 @@ h3 {
   justify-content: space-between;
   padding-bottom: 14px;
   margin-bottom: 18px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .brand {
@@ -105,12 +118,6 @@ h3 {
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .brand-meta {
@@ -125,7 +132,7 @@ h3 {
   gap: 4px;
   padding: 3px;
   background: var(--surface-alt);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md);
 }
 
 .tab {
@@ -144,7 +151,7 @@ h3 {
 }
 
 .tab-active {
-  background: var(--surface);
+  background: var(--accent-soft);
   color: var(--text);
   box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
 }
@@ -178,7 +185,7 @@ h3 {
   width: 100%;
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -196,7 +203,7 @@ input[type='search'].input {
 .button {
   padding: 7px 14px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface-alt);
   color: var(--text);
   font: inherit;
@@ -211,8 +218,12 @@ input[type='search'].input {
 }
 
 .button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   background: var(--accent);
-  color: #fff;
+  color: var(--surface);
 }
 
 .button-primary:hover:not(:disabled) {
@@ -256,8 +267,8 @@ input[type='search'].input {
 
 .table-scroll {
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
   background: var(--surface);
 }
 
@@ -271,7 +282,7 @@ input[type='search'].input {
 .table td {
   padding: 9px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
 }
 
@@ -336,10 +347,10 @@ input[type='search'].input {
   display: inline-block;
   margin-left: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--surface-alt);
-  border: 1px solid var(--border);
-  font-size: 0.72rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -366,8 +377,8 @@ input[type='search'].input {
 .notice {
   margin: 0;
   padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--text-muted);
 }
@@ -453,7 +464,7 @@ input[type='search'].input {
 .modal {
   width: min(680px, 100%);
   padding: 20px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: 0 18px 50px rgb(0 0 0 / 28%);
 }

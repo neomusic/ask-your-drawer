@@ -13,3 +13,8 @@ ask_your_drawer/app/drizzle/
 *.log
 .env
 .env.local
+
+# Brand kit sorgente: gli asset vengono copiati dove servono, il kit stesso
+# non va tracciato (duplicherebbe le icone già copiate in app/ e icon.png).
+/ask-your-drawer-brand-kit.zip
+/ask-your-drawer-brand/

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import logoUrl from './assets/icon.png';
 import { api } from './api';
 import { AlertsView } from './components/AlertsView';
 import { InventoryView } from './components/InventoryView';
@@ -27,7 +28,7 @@ export default function App() {
       <header className="app-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            +
+            <img src={logoUrl} alt="" width={36} height={36} />
           </span>
           <div>
             <h1>Ask Your Drawer</h1>

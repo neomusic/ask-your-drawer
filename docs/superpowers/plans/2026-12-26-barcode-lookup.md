@@ -595,12 +595,13 @@ export function ProductForm({ product, prefill, onSaved, onCancel }: Props) {
 Subito dopo l'apertura di `<form ...>` e il blocco dell'errore (`{error !== null && error !== undefined && (...)}`), prima di `<div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">`, aggiungere:
 
 ```typescript
-        {prefill?.lookupMiss === true && (
+        {product === null && prefill?.lookupMiss === true && (
           <p className="font-label text-label-sm text-on-surface-muted">
             Nessuna corrispondenza trovata per questo codice: compila i campi manualmente.
           </p>
         )}
 ```
+(il `product === null` è stato aggiunto dopo la code review: senza, l'avviso potrebbe comparire anche in modifica se un `prefill` con `lookupMiss` arrivasse insieme a un prodotto esistente — non raggiungibile con il chiamante di Task 8, ma incoerente con `initialState`, che legge `prefill` solo in creazione.)
 
 - [ ] **Step 5: Typecheck**
 
